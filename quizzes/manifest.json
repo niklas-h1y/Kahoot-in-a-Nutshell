@@ -12,5 +12,12 @@
     "description": "Survive school guest Wi-Fi, 0.05-second panic clicks, and inappropriate lobby nicknames.",
     "difficulty": "Chaotic",
     "questionCount": 3
+  },
+  {
+    "file": "quizzes/kahoot-in-a-nutshell-69.json",
+    "title": "Kahoot In A Nutshell (Full 69 Questions)",
+    "description": "All 69 unanswerable, brain-melting questions inspired by Mythical Bubble's 'Kahoot In A Nutshell'—complete with the 96,024th breath and zero real logic.",
+    "difficulty": "69 / 69 Impossible",
+    "questionCount": 69
   }
 ]
