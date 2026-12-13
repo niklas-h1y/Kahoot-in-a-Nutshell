@@ -1,0 +1,143 @@
+{
+  "title": "The Absurdist Survival Test",
+  "description": "Literally unanswerable questions where the correct answer makes zero real sense (includes the 96,024th breath).",
+  "difficulty": "Impossible",
+  "timerSeconds": 20,
+  "questions": [
+    {
+      "topic": "Chronological Nonsense",
+      "question": "When did Jesus take his 96024th breath?",
+      "hint": "Count the number of clouds in a Tuesday or just guess the flavor of ancient math.",
+      "options": [
+        {
+          "text": "1.8.02.8.6.872.92 AD",
+          "correct": false,
+          "reason": "Incorrect. That's actually the serial number of a toaster in Gdańsk."
+        },
+        {
+          "text": "1977 + 冰淇淋",
+          "correct": true,
+          "reason": "Correct! Basic respiratory mathematics dictate that adding frozen dairy dessert to the late 1970s yields precisely the correct historical timestamp."
+        },
+        {
+          "text": "4.01002983710 BC",
+          "correct": false,
+          "reason": "Incorrect. That predates the invention of air by at least four business days."
+        },
+        {
+          "text": "10^Bruh AD",
+          "correct": false,
+          "reason": "Incorrect. Exponents of bewilderment were only standardized in the Late Bronze Age."
+        }
+      ]
+    },
+    {
+      "topic": "Cosmic Physics",
+      "question": "What is the exact terminal velocity of an unladen, depressed pigeon carrying a single dried rigatoni noodle in low Earth orbit?",
+      "hint": "Remember to factor in the aerodynamic drag of existential dread.",
+      "options": [
+        {
+          "text": "42 oranges per parsec",
+          "correct": false,
+          "reason": "Incorrect. Parsecs measure distance, not your emotional state."
+        },
+        {
+          "text": "At least three (on a good Tuesday)",
+          "correct": false,
+          "reason": "Incorrect. Tuesdays lack sufficient gravitational pull for pasta-based flight."
+        },
+        {
+          "text": "√(-π) meters per second squared",
+          "correct": true,
+          "reason": "Correct! Imaginary physics is the only kind that works when pigeons get involved."
+        },
+        {
+          "text": "[Loading error 0x80070005]",
+          "correct": false,
+          "reason": "Incorrect. That's just access denied by the pigeon union."
+        }
+      ]
+    },
+    {
+      "topic": "Culinary Geometry",
+      "question": "If a triangular loaf of garlic bread is folded sideways at 414 degrees Kelvin, which historical empire collapses first?",
+      "hint": "Consult a pastry chef who moonlights as a quantum physicist.",
+      "options": [
+        {
+          "text": "The Ming Dynasty (by approximately 14 minutes)",
+          "correct": false,
+          "reason": "Incorrect. They had much better carb management."
+        },
+        {
+          "text": "My uncle's Wi-Fi router in 2011",
+          "correct": true,
+          "reason": "Correct! The collateral thermal damage to residential 2.4GHz bandwidth is instantaneous."
+        },
+        {
+          "text": "Atlantis (retroactively in 4.5 billion years)",
+          "correct": false,
+          "reason": "Incorrect. Atlantis hasn't finished sinking the first time yet."
+        },
+        {
+          "text": "The concept of the number 7",
+          "correct": false,
+          "reason": "Incorrect. Seven is far too stubborn to collapse over garlic."
+        }
+      ]
+    },
+    {
+      "topic": "Linguistic Anomalies",
+      "question": "Which sound does a blue screen of death make when viewed in grayscale at 3:17 AM?",
+      "hint": "Close your eyes and listen to the drywall.",
+      "options": [
+        {
+          "text": "The faint hum of a refrigerator in an empty IKEA",
+          "correct": true,
+          "reason": "Correct! Late-night gray pixels resonate at precisely the frequency of Swedish meatballs and existential dread."
+        },
+        {
+          "text": "sh̶̭a̵d̶o̸w̴-̸b̶e̶e̷p̶",
+          "correct": false,
+          "reason": "Incorrect. That sound only happens when the printer smells fear."
+        },
+        {
+          "text": "E♭ minor played on a kazoo submerged in warm soup",
+          "correct": false,
+          "reason": "Incorrect. Soup acoustics do not support flat keys after midnight."
+        },
+        {
+          "text": "Silence, because the pixels are sleeping",
+          "correct": false,
+          "reason": "Incorrect. Pixels have insomnia and you know it."
+        }
+      ]
+    },
+    {
+      "topic": "Interdimensional Bureaucracy",
+      "question": "What form do you need to fill out in triplicate before accidentally perceiving color blind-side geometry?",
+      "hint": "Make sure your pen has invisible ink made of regret.",
+      "options": [
+        {
+          "text": "A strongly worded letter to a pigeon named Greg",
+          "correct": false,
+          "reason": "Incorrect. Greg does not process paperwork, only breadcrumbs."
+        },
+        {
+          "text": "An expired coupon for a free medium curly fry from 2004",
+          "correct": false,
+          "reason": "Incorrect. Arby's rejects non-Euclidean currency."
+        },
+        {
+          "text": "̵T̴h̵e̴ ̴v̵o̵i̵d̵",
+          "correct": false,
+          "reason": "Incorrect. The void is digital-only and requires a captcha you can't click."
+        },
+        {
+          "text": "Form 402-B (Rev. ℵ₀)",
+          "correct": true,
+          "reason": "Correct! Standard trans-dimensional compliance dictates infinite-cardinality paperwork for all rogue sensory inputs."
+        }
+      ]
+    }
+  ]
+}

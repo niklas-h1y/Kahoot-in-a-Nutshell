@@ -1,0 +1,89 @@
+{
+  "title": "Classroom Chaos Edition",
+  "description": "Survive school guest Wi-Fi, 0.05-second panic clicks, and inappropriate lobby nicknames.",
+  "difficulty": "Chaotic",
+  "timerSeconds": 20,
+  "questions": [
+    {
+      "topic": "Lobby Chaos",
+      "question": "What happens when someone named 'Mi_Key_Mouse' joins the lobby with 0.4 seconds left on the nickname timer?",
+      "hint": "Listen closely to the distorted MIDI bass drop right as the timer hits zero.",
+      "options": [
+        {
+          "text": "The projector immediately displays a blue screen of death.",
+          "correct": false,
+          "reason": "Incorrect. That only happens when someone tries to stream 4K video over school Wi-Fi."
+        },
+        {
+          "text": "The lobby music pitches up by 800% and reality tears at the seams.",
+          "correct": true,
+          "reason": "Correct! Last-second nickname chaos instantly warps the classroom space-time continuum."
+        },
+        {
+          "text": "The teacher silently closes the tab and retires on the spot.",
+          "correct": false,
+          "reason": "Incorrect. They are far too numb from 4th period to retire yet."
+        },
+        {
+          "text": "Everyone's phone vibrates in Morse code spelling 'run'.",
+          "correct": false,
+          "reason": "Incorrect, though that would be a much better feature."
+        }
+      ]
+    },
+    {
+      "topic": "The Geometry of Panic",
+      "question": "You slam your hand onto the Red Triangle at 0.05 seconds without reading the question. What sound does the universe make?",
+      "hint": "Think about the audio cue when your 12-question streak vanishes.",
+      "options": [
+        {
+          "text": "A crisp Windows XP error chime.",
+          "correct": false,
+          "reason": "Incorrect. That sound is reserved for when the smartboard pen stops working."
+        },
+        {
+          "text": "The dial-up internet screech of 1998.",
+          "correct": false,
+          "reason": "Incorrect, though your ping might as well be from 1998."
+        },
+        {
+          "text": "A loud BWA-BWAH that strips 800 points from your dignity.",
+          "correct": true,
+          "reason": "Correct! Nothing humbles a student faster than the trombone of doom."
+        },
+        {
+          "text": "The sound of a crinkling Capri Sun straw.",
+          "correct": false,
+          "reason": "Incorrect. That's just Kevin in the back row."
+        }
+      ]
+    },
+    {
+      "topic": "Post-Game Decompression",
+      "question": "What is the legally mandated action the exact millisecond the final podium MIDI song stops playing?",
+      "hint": "Think about the classroom energy right after 1st place is revealed.",
+      "options": [
+        {
+          "text": "Staring blankly at the whiteboard wondering what year it is.",
+          "correct": false,
+          "reason": "Incorrect, that happens about 4 seconds later during the silence."
+        },
+        {
+          "text": "Asking 'is this graded?' for the twelfth time in a row.",
+          "correct": false,
+          "reason": "Incorrect, though someone will ask it anyway."
+        },
+        {
+          "text": "Spamming the red triangle in spiritual protest.",
+          "correct": false,
+          "reason": "Incorrect, though your thumb is definitely twitching."
+        },
+        {
+          "text": "Immediately begging the teacher for 'just one more custom game, please.'",
+          "correct": true,
+          "reason": "Correct! The collective dopamine hunger cannot be satisfied by one round."
+        }
+      ]
+    }
+  ]
+}
