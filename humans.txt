@@ -1,0 +1,45 @@
+# =========================================================================
+#  _  __     _                 _   _ 
+# | |/ /__ _| |__   ___   ___ | |_| |
+# | ' // _` | '_ \ / _ \ / _ \| __| |
+# | . \ (_| | | | | (_) | (_) | |_|_|
+# |_|\_\__,_|_| |_|\___/ \___/ \__(_)
+#
+#                   I N   A   N U T S H E L L
+# =========================================================================
+#
+# WELCOME, FELLOW HUMAN!
+#
+# Congratulations on finding this file. Unlike the soulless crawlers reading
+# robots.txt, you actually possess a working frontal lobe (presumably).
+#
+# =========================================================================
+
+/* TEAM */
+    Creator & Chief Procrastinator: niklas-h1y
+    GitHub: https://github.com/niklas-h1y
+    Emotional Support Pet: One depressed pigeon (holding a dried rigatoni noodle)
+    Network Engineer: Whatever hamster is powering the school guest Wi-Fi
+    Location: Somewhere between "Connecting..." and "You were in 14th place"
+
+/* THANKS */
+    To the teacher who let us play Kahoot in the last 5 minutes of class.
+    To the kid who always picks the red triangle before reading the question.
+    To StackOverflow, Ctrl+C, and Ctrl+V for making this project possible.
+    To my sleep schedule, for sacrificing itself for the greater good.
+
+/* SITE */
+    Last update: 2026/12/13
+    Language: English / Sarcasm / Broken HTML
+    Standards: HTML5, CSS3, Pure Spite, Zero Educational Value
+    IDE: Visual Studio Code (Dark Mode, obviously)
+    Hosted on: GitHub Pages (Running on thoughts and prayers)
+    Status: Still waiting for the lobby music to drop
+
+/* SECURITY & HALL PASS */
+    If you are reading this during a lesson, your teacher is right behind you.
+    Quick, switch to a Wikipedia tab about photosynthesis.
+
+# =========================================================================
+# [EOF - End of File. Go touch some grass now.]
+# =========================================================================
