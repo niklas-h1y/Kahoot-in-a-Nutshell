@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kahoot! In A Nutshell — Quiz Hub</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: #f2f2f2;
+    color: #333;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: #46178f;
+    color: #ffffff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .brand {
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+  }
+
+  .hud {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 700;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    background: rgba(255, 255, 255, 0.18);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.92rem;
+  }
+
+  .nav-btn {
+    background: #ffffff;
+    color: #46178f;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .nav-btn:hover {
+    background: #ede6f7;
+  }
+
+  main {
+    flex: 1;
+    max-width: 1020px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Selection Screen */
+  .hub-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .hub-title {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #46178f;
+    margin-bottom: 8px;
+  }
+
+  .hub-subtitle {
+    color: #555;
+    font-size: 1.05rem;
+    max-width: 660px;
+    margin: 0 auto 16px auto;
+  }
+
+  .upload-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .file-label {
+    background: #ffffff;
+    border: 2px dashed #46178f;
+    color: #46178f;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .file-label:hover {
+    background: #ede6f7;
+  }
+
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 18px;
+  }
+
+  .quiz-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-top: 6px solid #46178f;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .quiz-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+  }
+
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .diff-pill {
+    background: #ede6f7;
+    color: #46178f;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+
+  .q-count-pill {
+    color: #666;
+  }
+
+  .quiz-card-title {
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: #1f1f1f;
+    margin-bottom: 8px;
+  }
+
+  .quiz-card-desc {
+    font-size: 0.95rem;
+    color: #555;
+    line-height: 1.45;
+    margin-bottom: 18px;
+    flex: 1;
+  }
+
+  .play-btn {
+    background: #26890c;
+    color: #ffffff;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #185a07;
+    width: 100%;
+  }
+
+  .play-btn:hover {
+    background: #2fa310;
+  }
+
+  /* Quiz Screen */
+  #quiz-container {
+    display: none;
+  }
+
+  .question-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 18px;
+  }
+
+  .topic-tag {
+    display: inline-block;
+    background: #ede6f7;
+    color: #46178f;
+    font-weight: 800;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #1f1f1f;
+    line-height: 1.35;
+  }
+
+  .timer-wrapper {
+    width: 100%;
+    height: 10px;
+    background: #dcdcdc;
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    background: #864cbf;
+    transition: width 0.25s linear, background-color 0.3s;
+  }
+
+  .controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .hint-btn {
+    background: #ffffff;
+    border: 2px solid #46178f;
+    color: #46178f;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+
+  .hint-btn:hover {
+    background: #46178f;
+    color: #ffffff;
+  }
+
+  .hint-box {
+    display: none;
+    background: #fff8dc;
+    border-left: 5px solid #d89e00;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 0.98rem;
+    color: #5c4300;
+    font-weight: 600;
+  }
+
+  .answers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .answers-grid {
+      grid-template-columns: 1fr;
+    }
+    .question-text {
+      font-size: 1.3rem;
+    }
+  }
+
+  .answer-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 20px 18px;
+    color: #ffffff;
+    font-size: 1.15rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.22);
+    transition: transform 0.1s, opacity 0.2s, filter 0.2s;
+    min-height: 84px;
+  }
+
+  .answer-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+  }
+
+  .answer-btn:disabled {
+    cursor: default;
+  }
+
+  .btn-red { background-color: #e21b3c; }
+  .btn-blue { background-color: #1368ce; }
+  .btn-yellow { background-color: #d89e00; }
+  .btn-green { background-color: #26890c; }
+
+  .dimmed { opacity: 0.35; }
+  .selected-wrong { outline: 5px solid #111111; opacity: 0.85; }
+  .selected-correct { outline: 5px solid #ffffff; transform: scale(1.01); }
+
+  .shape-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .answer-label {
+    flex: 1;
+    word-break: break-word;
+  }
+
+  .status-icon {
+    font-size: 1.4rem;
+    font-weight: 900;
+  }
+
+  .feedback-panel {
+    display: none;
+    margin-top: 20px;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-top: 6px solid #46178f;
+  }
+
+  .feedback-header {
+    font-size: 1.35rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+
+  .feedback-header.correct { color: #26890c; }
+  .feedback-header.incorrect { color: #e21b3c; }
+
+  .feedback-reason {
+    font-size: 1.05rem;
+    color: #333333;
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+
+  .next-btn {
+    background: #46178f;
+    color: #ffffff;
+    border: none;
+    padding: 12px 26px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #2b0c59;
+  }
+
+  .next-btn:hover {
+    background: #5820b0;
+  }
+
+  /* Podium */
+  .podium-screen {
+    display: none;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 36px 24px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+
+  .podium-title {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #46178f;
+    margin-bottom: 8px;
+  }
+
+  .podium-subtitle {
+    color: #666;
+    font-size: 1.05rem;
+    margin-bottom: 28px;
+  }
+
+  .podium-bars {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 16px;
+    height: 210px;
+    margin-bottom: 28px;
+  }
+
+  .podium-col {
+    width: 130px;
+    border-radius: 10px 10px 0 0;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 14px;
+    font-weight: 800;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+  }
+
+  .place-2 { height: 150px; background: #864cbf; }
+  .place-1 { height: 200px; background: #46178f; }
+  .place-3 { height: 115px; background: #a272d4; }
+
+  .place-num { font-size: 1.6rem; margin-bottom: 4px; }
+  .place-name { font-size: 0.9rem; padding: 0 6px; word-break: break-word; }
+  .place-pts { font-size: 0.85rem; opacity: 0.9; margin-top: 6px; }
+
+  .summary-list {
+    text-align: left;
+    max-width: 720px;
+    margin: 0 auto 24px auto;
+    border-top: 2px solid #eee;
+    padding-top: 16px;
+  }
+
+  .summary-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 0.95rem;
+  }
+
+  .podium-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .restart-btn {
+    background: #26890c;
+    color: #ffffff;
+    border: none;
+    padding: 14px 26px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #185a07;
+  }
+
+  .hub-return-btn {
+    background: #46178f;
+    color: #ffffff;
+    border: none;
+    padding: 14px 26px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #2b0c59;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" onclick="returnToHub()">Kahoot! In A Nutshell</div>
+  <div class="hud" id="game-hud" style="display:none;">
+    <button class="nav-btn" onclick="returnToHub()">All Quizzes</button>
+    <div class="badge" id="q-counter">1 of 5</div>
+    <div class="badge" id="score-display">Score: 0</div>
+    <div class="badge" id="streak-display">Streak: 0</div>
+  </div>
+</header>
+
+<main>
+  <!-- Quiz Selection Screen -->
+  <div id="hub-screen">
+    <div class="hub-header">
+      <div class="hub-title">Select a Cursed Quiz</div>
+      <div class="hub-subtitle">
+        Drop any custom <code>.json</code> file into the <code>quizzes/</code> folder on GitHub—this page automatically scans your repository via the GitHub API!
+      </div>
+      <div class="upload-bar">
+        <label class="file-label">
+          Test a Local .json Quiz File
+          <input type="file" id="local-file-input" accept=".json" style="display:none;" onchange="loadLocalFile(event)">
+        </label>
+      </div>
+    </div>
+
+    <div class="quiz-grid" id="quiz-grid"></div>
+  </div>
+
+  <!-- Active Quiz Screen -->
+  <div id="quiz-container">
+    <div class="controls-row">
+      <button class="hint-btn" id="hint-toggle" onclick="toggleHint()">Show Useless Hint</button>
+      <div style="font-weight:700; color:#555;" id="timer-text">20s</div>
+    </div>
+
+    <div class="hint-box" id="hint-box"></div>
+
+    <div class="timer-wrapper">
+      <div class="timer-bar" id="timer-bar"></div>
+    </div>
+
+    <div class="question-card">
+      <div class="topic-tag" id="topic-tag">Topic</div>
+      <div class="question-text" id="question-text">Loading...</div>
+    </div>
+
+    <div class="answers-grid" id="answers-grid"></div>
+
+    <div class="feedback-panel" id="feedback-panel">
+      <div class="feedback-header" id="feedback-header"></div>
+      <div class="feedback-reason" id="feedback-reason"></div>
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next</button>
+    </div>
+  </div>
+
+  <!-- Podium Screen -->
+  <div class="podium-screen" id="podium-screen">
+    <div class="podium-title">Final Podium</div>
+    <div class="podium-subtitle" id="final-stats">You survived!</div>
+
+    <div class="podium-bars">
+      <div class="podium-col place-2">
+        <div class="place-num">2nd</div>
+        <div class="place-name" id="p2-name">ChatGPT</div>
+        <div class="place-pts" id="p2-pts">1,000 pts</div>
+      </div>
+      <div class="podium-col place-1">
+        <div class="place-num">1st</div>
+        <div class="place-name" id="p1-name">You</div>
+        <div class="place-pts" id="p1-pts">0 pts</div>
+      </div>
+      <div class="podium-col place-3">
+        <div class="place-num">3rd</div>
+        <div class="place-name" id="p3-name">Mi_Key_Mouse</div>
+        <div class="place-pts" id="p3-pts">850 pts</div>
+      </div>
+    </div>
+
+    <div class="summary-list" id="summary-list"></div>
+
+    <div class="podium-actions">
+      <button class="restart-btn" onclick="restartCurrentQuiz()">Play Again</button>
+      <button class="hub-return-btn" onclick="returnToHub()">Back to Quiz Selection</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Auto-detect GitHub owner/repo from *.github.io URL, or fallback to your repo
+  const GITHUB_OWNER = window.location.hostname.endsWith(".github.io")
+    ? window.location.hostname.split(".")[0]
+    : "niklas-h1y";
+  const GITHUB_REPO = window.location.pathname.split("/").filter(Boolean)[0]
+    || "Kahoot-in-a-Nutshell";
+
+  const shapes = [
+    {
+      cls: "btn-red",
+      svg: '<svg class="shape-icon" viewBox="0 0 32 32"><polygon points="16,4 30,28 2,28" fill="#ffffff"/></svg>'
+    },
+    {
+      cls: "btn-blue",
+      svg: '<svg class="shape-icon" viewBox="0 0 32 32"><polygon points="16,2 30,16 16,30 2,16" fill="#ffffff"/></svg>'
+    },
+    {
+      cls: "btn-yellow",
+      svg: '<svg class="shape-icon" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ffffff"/></svg>'
+    },
+    {
+      cls: "btn-green",
+      svg: '<svg class="shape-icon" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" fill="#ffffff"/></svg>'
+    }
+  ];
+
+  // Fallback embedded quiz if opened directly via file:// without a web server
+  const fallbackQuizzes = [
+    {
+      file: "quizzes/absurdist-survival-test.json",
+      title: "The Absurdist Survival Test",
+      description: "Literally unanswerable questions where the correct answer makes zero real sense (includes the 96,024th breath).",
+      difficulty: "Impossible",
+      questionCount: 5,
+      data: {
+        title: "The Absurdist Survival Test",
+        timerSeconds: 20,
+        questions: [
+          {
+            topic: "Chronological Nonsense",
+            question: "When did Jesus take his 96024th breath?",
+            hint: "Count the number of clouds in a Tuesday or just guess the flavor of ancient math.",
+            options: [
+              { text: "1.8.02.8.6.872.92 AD", correct: false, reason: "Incorrect. That's actually the serial number of a toaster in Gdańsk." },
+              { text: "1977 + 冰淇淋", correct: true, reason: "Correct! Basic respiratory mathematics dictate that adding frozen dairy dessert to the late 1970s yields precisely the correct historical timestamp." },
+              { text: "4.01002983710 BC", correct: false, reason: "Incorrect. That predates the invention of air by at least four business days." },
+              { text: "10^Bruh AD", correct: false, reason: "Incorrect. Exponents of bewilderment were only standardized in the Late Bronze Age." }
+            ]
+          },
+          {
+            topic: "Cosmic Physics",
+            question: "What is the exact terminal velocity of an unladen, depressed pigeon carrying a single dried rigatoni noodle in low Earth orbit?",
+            hint: "Remember to factor in the aerodynamic drag of existential dread.",
+            options: [
+              { text: "42 oranges per parsec", correct: false, reason: "Incorrect. Parsecs measure distance, not your emotional state." },
+              { text: "At least three (on a good Tuesday)", correct: false, reason: "Incorrect. Tuesdays lack sufficient gravitational pull for pasta-based flight." },
+              { text: "√(-π) meters per second squared", correct: true, reason: "Correct! Imaginary physics is the only kind that works when pigeons get involved." },
+              { text: "[Loading error 0x80070005]", correct: false, reason: "Incorrect. That's just access denied by the pigeon union." }
+            ]
+          },
+          {
+            topic: "Culinary Geometry",
+            question: "If a triangular loaf of garlic bread is folded sideways at 414 degrees Kelvin, which historical empire collapses first?",
+            hint: "Consult a pastry chef who moonlights as a quantum physicist.",
+            options: [
+              { text: "The Ming Dynasty (by approximately 14 minutes)", correct: false, reason: "Incorrect. They had much better carb management." },
+              { text: "My uncle's Wi-Fi router in 2011", correct: true, reason: "Correct! The collateral thermal damage to residential 2.4GHz bandwidth is instantaneous." },
+              { text: "Atlantis (retroactively in 4.5 billion years)", correct: false, reason: "Incorrect. Atlantis hasn't finished sinking the first time yet." },
+              { text: "The concept of the number 7", correct: false, reason: "Incorrect. Seven is far too stubborn to collapse over garlic." }
+            ]
+          },
+          {
+            topic: "Linguistic Anomalies",
+            question: "Which sound does a blue screen of death make when viewed in grayscale at 3:17 AM?",
+            hint: "Close your eyes and listen to the drywall.",
+            options: [
+              { text: "The faint hum of a refrigerator in an empty IKEA", correct: true, reason: "Correct! Late-night gray pixels resonate at precisely the frequency of Swedish meatballs and existential dread." },
+              { text: "sh̶̭a̵d̶o̸w̴-̸b̶e̶e̷p̶", correct: false, reason: "Incorrect. That sound only happens when the printer smells fear." },
+              { text: "E♭ minor played on a kazoo submerged in warm soup", correct: false, reason: "Incorrect. Soup acoustics do not support flat keys after midnight." },
+              { text: "Silence, because the pixels are sleeping", correct: false, reason: "Incorrect. Pixels have insomnia and you know it." }
+            ]
+          },
+          {
+            topic: "Interdimensional Bureaucracy",
+            question: "What form do you need to fill out in triplicate before accidentally perceiving color blind-side geometry?",
+            hint: "Make sure your pen has invisible ink made of regret.",
+            options: [
+              { text: "A strongly worded letter to a pigeon named Greg", correct: false, reason: "Incorrect. Greg does not process paperwork, only breadcrumbs." },
+              { text: "An expired coupon for a free medium curly fry from 2004", correct: false, reason: "Incorrect. Arby's rejects non-Euclidean currency." },
+              { text: "̵T̴h̵e̴ ̴v̵o̵i̵d̵", correct: false, reason: "Incorrect. The void is digital-only and requires a captcha you can't click." },
+              { text: "Form 402-B (Rev. ℵ₀)", correct: true, reason: "Correct! Standard trans-dimensional compliance dictates infinite-cardinality paperwork for all rogue sensory inputs." }
+            ]
+          }
+        ]
+      }
+    }
+  ];
+
+  let activeQuiz = null;
+  let currentIdx = 0;
+  let score = 0;
+  let streak = 0;
+  let correctCount = 0;
+  let timer = null;
+  let timeLimit = 20;
+  let timeLeft = 20;
+  let answered = false;
+  let history = [];
+
+  async function initHub() {
+    const grid = document.getElementById("quiz-grid");
+    grid.innerHTML = "<p style='text-align:center; grid-column:1/-1;'>Scanning repository for quizzes...</p>";
+
+    // 1. Primary: Query public GitHub Contents API directly for quizzes/*.json
+    try {
+      const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/quizzes`;
+      const res = await fetch(apiUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("GitHub API unavailable");
+      const files = await res.json();
+
+      const jsonFiles = files.filter(
+        (f) => f.type === "file" && f.name.endsWith(".json") && f.name !== "manifest.json"
+      );
+
+      if (jsonFiles.length === 0) throw new Error("No quiz JSON files found");
+
+      const loadedList = await Promise.all(
+        jsonFiles.map(async (f) => {
+          const qRes = await fetch(`quizzes/${encodeURIComponent(f.name)}`, { cache: "no-store" });
+          const qData = await qRes.json();
+          return {
+            file: `quizzes/${f.name}`,
+            title: qData.title || f.name.replace(".json", ""),
+            description: qData.description || "Custom quiz loaded from repository.",
+            difficulty: qData.difficulty || "Custom",
+            questionCount: Array.isArray(qData.questions) ? qData.questions.length : 0,
+            data: qData
+          };
+        })
+      );
+
+      renderQuizCards(loadedList, true);
+      return;
+    } catch (apiErr) {
+      // 2. Secondary: Fallback to quizzes/manifest.json if API rate-limited or offline
+      try {
+        const mRes = await fetch("quizzes/manifest.json", { cache: "no-store" });
+        if (!mRes.ok) throw new Error("Manifest not found");
+        const list = await mRes.json();
+        renderQuizCards(list, false);
+        return;
+      } catch (manifestErr) {
+        // 3. Final fallback for direct file:// usage
+        renderQuizCards(fallbackQuizzes, true);
+      }
+    }
+  }
+
+  function renderQuizCards(list, hasPreloadedData) {
+    const grid = document.getElementById("quiz-grid");
+    grid.innerHTML = "";
+
+    list.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "quiz-card";
+      card.innerHTML = `
+        <div>
+          <div class="quiz-meta">
+            <span class="diff-pill">${escapeHtml(item.difficulty || "Custom")}</span>
+            <span class="q-count-pill">${item.questionCount || "?"} Questions</span>
+          </div>
+          <div class="quiz-card-title">${escapeHtml(item.title)}</div>
+          <div class="quiz-card-desc">${escapeHtml(item.description || "")}</div>
+        </div>
+        <button class="play-btn">Play Quiz</button>
+      `;
+      card.querySelector(".play-btn").onclick = async () => {
+        if (hasPreloadedData && item.data) {
+          startQuiz(item.data);
+        } else {
+          try {
+            const qRes = await fetch(item.file, { cache: "no-store" });
+            const qData = await qRes.json();
+            startQuiz(qData);
+          } catch (e) {
+            alert("Could not load quiz file: " + item.file);
+          }
+        }
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  function loadLocalFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed.questions || !Array.isArray(parsed.questions)) {
+          alert("Invalid quiz JSON: missing 'questions' array.");
+          return;
+        }
+        startQuiz(parsed);
+      } catch (err) {
+        alert("Failed to parse JSON file: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function returnToHub() {
+    clearInterval(timer);
+    document.getElementById("quiz-container").style.display = "none";
+    document.getElementById("podium-screen").style.display = "none";
+    document.getElementById("game-hud").style.display = "none";
+    document.getElementById("hub-screen").style.display = "block";
+  }
+
+  function startQuiz(quizData) {
+    activeQuiz = quizData;
+    timeLimit = quizData.timerSeconds || 20;
+    currentIdx = 0;
+    score = 0;
+    streak = 0;
+    correctCount = 0;
+    history = [];
+
+    document.getElementById("hub-screen").style.display = "none";
+    document.getElementById("podium-screen").style.display = "none";
+    document.getElementById("quiz-container").style.display = "block";
+    document.getElementById("game-hud").style.display = "flex";
+
+    updateHud();
+    loadQuestion();
+  }
+
+  function restartCurrentQuiz() {
+    if (activeQuiz) startQuiz(activeQuiz);
+  }
+
+  function updateHud() {
+    const total = activeQuiz.questions.length;
+    document.getElementById("q-counter").textContent = `${currentIdx + 1} of ${total}`;
+    document.getElementById("score-display").textContent = `Score: ${score.toLocaleString()}`;
+    document.getElementById("streak-display").textContent = `Streak: ${streak}`;
+  }
+
+  function toggleHint() {
+    const box = document.getElementById("hint-box");
+    const btn = document.getElementById("hint-toggle");
+    if (box.style.display === "block") {
+      box.style.display = "none";
+      btn.textContent = "Show Useless Hint";
+    } else {
+      box.style.display = "block";
+      btn.textContent = "Hide Useless Hint";
+    }
+  }
+
+  function loadQuestion() {
+    answered = false;
+    clearInterval(timer);
+    timeLeft = timeLimit;
+
+    const q = activeQuiz.questions[currentIdx];
+    updateHud();
+
+    document.getElementById("topic-tag").textContent = q.topic || "Random";
+    document.getElementById("question-text").textContent = q.question;
+
+    const hintBox = document.getElementById("hint-box");
+    const hintBtn = document.getElementById("hint-toggle");
+    hintBox.style.display = "none";
+    if (q.hint) {
+      hintBtn.style.display = "inline-block";
+      hintBtn.textContent = "Show Useless Hint";
+      hintBox.textContent = "Hint: " + q.hint;
+    } else {
+      hintBtn.style.display = "none";
+    }
+
+    document.getElementById("feedback-panel").style.display = "none";
+
+    const grid = document.getElementById("answers-grid");
+    grid.innerHTML = "";
+
+    q.options.forEach((opt, i) => {
+      const shape = shapes[i % shapes.length];
+      const btn = document.createElement("button");
+      btn.className = `answer-btn ${shape.cls}`;
+      btn.innerHTML = `
+        ${shape.svg}
+        <span class="answer-label">${escapeHtml(opt.text)}</span>
+        <span class="status-icon" id="status-${i}"></span>
+      `;
+      btn.onclick = () => selectAnswer(i);
+      grid.appendChild(btn);
+    });
+
+    updateTimerDisplay();
+    timer = setInterval(() => {
+      timeLeft -= 0.25;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        updateTimerDisplay();
+        clearInterval(timer);
+        handleTimeout();
+      } else {
+        updateTimerDisplay();
+      }
+    }, 250);
+  }
+
+  function updateTimerDisplay() {
+    const pct = (timeLeft / timeLimit) * 100;
+    const bar = document.getElementById("timer-bar");
+    bar.style.width = pct + "%";
+    if (timeLeft <= 5) {
+      bar.style.backgroundColor = "#e21b3c";
+    } else if (timeLeft <= timeLimit / 2) {
+      bar.style.backgroundColor = "#d89e00";
+    } else {
+      bar.style.backgroundColor = "#864cbf";
+    }
+    document.getElementById("timer-text").textContent = Math.ceil(timeLeft) + "s";
+  }
+
+  function selectAnswer(selectedIndex) {
+    if (answered) return;
+    answered = true;
+    clearInterval(timer);
+
+    const q = activeQuiz.questions[currentIdx];
+    const chosen = q.options[selectedIndex];
+    const buttons = document.querySelectorAll(".answer-btn");
+
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      const isCorrect = q.options[idx].correct;
+      const statusEl = document.getElementById(`status-${idx}`);
+      if (isCorrect) {
+        statusEl.textContent = "✓";
+        if (idx === selectedIndex) btn.classList.add("selected-correct");
+      } else {
+        statusEl.textContent = "✕";
+        if (idx === selectedIndex) {
+          btn.classList.add("selected-wrong");
+        } else {
+          btn.classList.add("dimmed");
+        }
+      }
+    });
+
+    const header = document.getElementById("feedback-header");
+    const reason = document.getElementById("feedback-reason");
+
+    if (chosen.correct) {
+      const timeBonus = Math.round((timeLeft / timeLimit) * 500);
+      const streakBonus = streak * 100;
+      const gained = 500 + timeBonus + streakBonus;
+      score += gained;
+      streak += 1;
+      correctCount += 1;
+      header.textContent = `Somehow Correct! (+${gained.toLocaleString()} pts)`;
+      header.className = "feedback-header correct";
+    } else {
+      streak = 0;
+      header.textContent = "BWA-BWAH! Incorrect (0 pts)";
+      header.className = "feedback-header incorrect";
+    }
+
+    reason.textContent = chosen.reason || (chosen.correct ? "Correct!" : "Wrong!");
+    history.push({
+      question: q.question,
+      picked: chosen.text,
+      correct: chosen.correct,
+      rightAnswer: q.options.find(o => o.correct).text
+    });
+
+    updateHud();
+    document.getElementById("next-btn").textContent =
+      currentIdx === activeQuiz.questions.length - 1 ? "View Podium" : "Next Question";
+    document.getElementById("feedback-panel").style.display = "block";
+  }
+
+  function handleTimeout() {
+    if (answered) return;
+    answered = true;
+    streak = 0;
+
+    const q = activeQuiz.questions[currentIdx];
+    const buttons = document.querySelectorAll(".answer-btn");
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      const isCorrect = q.options[idx].correct;
+      const statusEl = document.getElementById(`status-${idx}`);
+      if (isCorrect) {
+        statusEl.textContent = "✓";
+      } else {
+        statusEl.textContent = "✕";
+        btn.classList.add("dimmed");
+      }
+    });
+
+    const rightOpt = q.options.find(o => o.correct);
+    const header = document.getElementById("feedback-header");
+    header.textContent = "Time's Up! Stuck on 'Connecting...'";
+    header.className = "feedback-header incorrect";
+    document.getElementById("feedback-reason").textContent =
+      `Your packet was dropped by the school firewall. The correct nonsense was "${rightOpt.text}".`;
+
+    history.push({
+      question: q.question,
+      picked: "(Timed Out)",
+      correct: false,
+      rightAnswer: rightOpt.text
+    });
+
+    updateHud();
+    document.getElementById("next-btn").textContent =
+      currentIdx === activeQuiz.questions.length - 1 ? "View Podium" : "Next Question";
+    document.getElementById("feedback-panel").style.display = "block";
+  }
+
+  function nextQuestion() {
+    currentIdx++;
+    if (currentIdx < activeQuiz.questions.length) {
+      loadQuestion();
+    } else {
+      showPodium();
+    }
+  }
+
+  function showPodium() {
+    document.getElementById("quiz-container").style.display = "none";
+    document.getElementById("podium-screen").style.display = "block";
+
+    document.getElementById("final-stats").textContent =
+      `${activeQuiz.title}: ${correctCount} out of ${activeQuiz.questions.length} right (${score.toLocaleString()} pts)`;
+
+    const competitors = [
+      { name: "You", pts: score },
+      { name: "X_x_NoScopeGod_x_X", pts: 2450 },
+      { name: "AI (Random Guessing)", pts: 820 }
+    ].sort((a, b) => b.pts - a.pts);
+
+    document.getElementById("p1-name").textContent = competitors[0].name;
+    document.getElementById("p1-pts").textContent = competitors[0].pts.toLocaleString() + " pts";
+
+    document.getElementById("p2-name").textContent = competitors[1].name;
+    document.getElementById("p2-pts").textContent = competitors[1].pts.toLocaleString() + " pts";
+
+    document.getElementById("p3-name").textContent = competitors[2].name;
+    document.getElementById("p3-pts").textContent = competitors[2].pts.toLocaleString() + " pts";
+
+    const list = document.getElementById("summary-list");
+    list.innerHTML = "<h3 style='margin-bottom:10px; color:#46178f;'>Question Breakdown</h3>";
+    history.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "summary-item";
+      const icon = item.correct ? "✅" : "❌";
+      div.innerHTML = `
+        <strong>Q${idx + 1}:</strong> ${escapeHtml(item.question)}<br>
+        ${icon} <strong>Your pick:</strong> ${escapeHtml(item.picked)}
+        ${item.correct ? "" : ` &nbsp;|&nbsp; <strong>Actual answer:</strong> ${escapeHtml(item.rightAnswer)}`}
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  initHub();
+</script>
+</body>
+</html>
