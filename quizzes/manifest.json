@@ -1,0 +1,16 @@
+[
+  {
+    "file": "quizzes/absurdist-survival-test.json",
+    "title": "The Absurdist Survival Test",
+    "description": "Literally unanswerable questions where the correct answer makes zero real sense (includes the 96,024th breath).",
+    "difficulty": "Impossible",
+    "questionCount": 5
+  },
+  {
+    "file": "quizzes/classroom-chaos.json",
+    "title": "Classroom Chaos Edition",
+    "description": "Survive school guest Wi-Fi, 0.05-second panic clicks, and inappropriate lobby nicknames.",
+    "difficulty": "Chaotic",
+    "questionCount": 3
+  }
+]
