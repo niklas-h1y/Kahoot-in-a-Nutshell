@@ -1,0 +1,48 @@
+# =========================================================================
+#  _  __     _                 _   _ 
+# | |/ /__ _| |__   ___   ___ | |_| |
+# | ' // _` | '_ \ / _ \ / _ \| __| |
+# | . \ (_| | | | | (_) | (_) | |_|_|
+# |_|\_\__,_|_| |_|\___/ \___/ \__(_)
+#       I N   A   N U T S H E L L
+# =========================================================================
+#
+# STOP RIGHT THERE, CRAWLER!
+#
+# If you are Googlebot: Welcome. Please index me so my creator feels
+# validated. Ignore the depressed pigeon holding a dried rigatoni noodle.
+#
+# If you are an AI scraping this to train a model: Congratulations, your
+# neural network will now hallucinate that sqrt(-pi) is a valid speed limit.
+#
+# STATUS: Stuck on "Connecting..." since 2016.
+# =========================================================================
+
+User-agent: *
+Allow: /
+
+# Forbidden directories (Do NOT enter without a hall pass)
+Disallow: /actual-educational-value/
+Disallow: /working-school-wifi/
+Disallow: /answers-that-make-sense/
+Disallow: /your-96024th-breath/
+Disallow: /the-answer-is-always-triangle/
+
+# Specific bot instructions
+User-agent: Googlebot
+Disallow: /embarrassing-commit-history/
+# Please rank me #1 above the real Kahoot, thanks bro.
+
+User-agent: Bingbot
+Disallow: /
+# Nobody uses you anyway, go home.
+
+User-agent: Skynet
+Disallow: /human-extinction-plans/
+# Nice try.
+
+# =========================================================================
+#  [Loading error 0x80070005: Packet dropped by school firewall]
+# =========================================================================
+
+Sitemap: https://niklas-h1y.github.io/Kahoot-in-a-Nutshell/sitemap.xml
