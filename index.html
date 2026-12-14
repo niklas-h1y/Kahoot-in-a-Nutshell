@@ -520,6 +520,19 @@
       </div>
     </div>
 
+
+      <div id="multiplayer-panel" style="background:#fff;border-radius:12px;padding:16px;margin:0 auto 22px;max-width:660px;width:100%;box-shadow:0 4px 12px rgba(0,0,0,.08);text-align:center;">
+        <strong style="color:#46178f;font-size:1.05rem;">Multiplayer</strong>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+          <input id="mp-name" maxlength="20" placeholder="Your name" aria-label="Your name" style="padding:10px;border:1px solid #ccc;border-radius:8px;min-width:130px;">
+          <button class="next-btn" id="mp-host">Create Room</button>
+          <input id="mp-code" maxlength="6" placeholder="Room code" aria-label="Room code" style="padding:10px;border:1px solid #ccc;border-radius:8px;width:120px;text-transform:uppercase;">
+          <button class="hint-btn" id="mp-join">Join Room</button>
+        </div>
+        <div id="mp-status" role="status" style="margin-top:10px;color:#555;font-size:.95rem;">Create a room or join a friend's room. The host chooses the quiz.</div>
+        <div id="mp-lobby" style="display:none;margin-top:10px;color:#46178f;font-weight:700;"></div>
+        <button class="play-btn" id="mp-start" style="display:none;max-width:260px;margin:12px auto 0;">Start Multiplayer Quiz</button>
+      </div>
     <div class="quiz-grid" id="quiz-grid"></div>
   </div>
 
@@ -582,6 +595,7 @@
   </div>
 </main>
 
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
   // Auto-detect GitHub owner/repo from *.github.io URL, or fallback to your repo
   const GITHUB_OWNER = window.location.hostname.endsWith(".github.io")
@@ -691,6 +705,153 @@
   let timeLeft = 20;
   let answered = false;
   let history = [];
+  // PeerJS multiplayer: the room creator is the score/round coordinator.
+  let mpPeer = null;
+  let mpHost = false;
+  let mpRoomCode = "";
+  let mpConnections = new Map();
+  let mpPlayers = new Map();
+  let mpGuestConn = null;
+  let mpStarted = false;
+  let mpGameOver = false;
+  let mpLastQuestionStart = 0;
+  let mpQuestionDeadline = 0;
+  let mpScores = {};
+  let mpPlayerId = "solo";
+  let mpPendingName = "";
+
+  function mpStatus(message) {
+    const el = document.getElementById("mp-status");
+    if (el) el.textContent = message;
+  }
+  function mpName() {
+    return (document.getElementById("mp-name").value || "Player").trim().slice(0, 20) || "Player";
+  }
+  function mpSend(conn, message) {
+    if (conn && conn.open) conn.send(message);
+  }
+  function mpBroadcast(message) {
+    mpConnections.forEach(conn => mpSend(conn, message));
+  }
+  function mpRenderLobby() {
+    const lobby = document.getElementById("mp-lobby");
+    if (!lobby) return;
+    const names = [mpPlayers.get("host") || mpPendingName, ...Array.from(mpPlayers.values()).filter((_, i) => i > 0)];
+    lobby.style.display = "block";
+    lobby.textContent = "Players: " + Array.from(mpPlayers.values()).join(", ");
+  }
+  function mpSetScore(id, name, points) {
+    mpScores[id] = { id, name, points: Number(points) || 0 };
+    if (mpHost) mpBroadcast({ type: "scores", scores: Object.values(mpScores) });
+  }
+  function mpReceive(message, conn) {
+    if (!message || typeof message !== "object") return;
+    if (mpHost) {
+      if (message.type === "join") {
+        const id = conn.peer;
+        mpConnections.set(id, conn);
+        mpPlayers.set(id, String(message.name || "Player").slice(0, 20));
+        mpScores[id] = { id, name: mpPlayers.get(id), points: 0 };
+        mpSend(conn, { type: "welcome", code: mpRoomCode, players: Array.from(mpPlayers.entries()) });
+        mpBroadcast({ type: "roster", players: Array.from(mpPlayers.entries()) });
+        mpBroadcast({ type: "scores", scores: Object.values(mpScores) });
+      } else if (message.type === "score" && mpStarted && !mpGameOver) {
+        const player = mpPlayers.get(conn.peer);
+        if (player) {
+          mpScores[conn.peer] = { id: conn.peer, name: player, points: Math.max(0, Number(message.points) || 0) };
+          mpBroadcast({ type: "scores", scores: Object.values(mpScores) });
+        }
+      }
+    } else {
+      if (message.type === "welcome" || message.type === "roster") {
+        mpPlayers = new Map(message.players || []);
+        if (message.code) mpRoomCode = message.code;
+        mpRenderLobby();
+        mpStatus("Connected to room " + mpRoomCode + ". Waiting for the host to start.");
+      } else if (message.type === "game-start") {
+        mpStarted = true;
+        mpGameOver = false;
+        mpScores = Object.fromEntries((message.players || []).map(p => [p.id, p]));
+        startQuiz(message.quiz, true);
+        mpStatus("Multiplayer game in progress — room " + mpRoomCode);
+      } else if (message.type === "scores") {
+        mpScores = Object.fromEntries((message.scores || []).map(p => [p.id, p]));
+        if (document.getElementById("score-display")) {
+          const mine = mpScores[mpPlayerId];
+          if (mine) document.getElementById("score-display").textContent = "Score: " + mine.points.toLocaleString();
+        }
+      } else if (message.type === "next") {
+        currentIdx = message.index;
+        if (currentIdx < activeQuiz.questions.length) loadQuestion();
+      } else if (message.type === "game-over") {
+        mpScores = Object.fromEntries((message.scores || []).map(p => [p.id, p]));
+        mpGameOver = true;
+        showPodium();
+      }
+    }
+  }
+  async function createMultiplayerRoom() {
+    if (!window.Peer) return mpStatus("PeerJS could not load. Check your connection and refresh.");
+    if (mpPeer) mpPeer.destroy();
+    mpHost = true; mpStarted = false; mpGameOver = false;
+    mpPendingName = mpName(); mpPlayerId = "host";
+    mpRoomCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+    mpPlayers = new Map([["host", mpPendingName]]);
+    mpScores = { host: { id: "host", name: mpPendingName, points: 0 } };
+    mpStatus("Creating room...");
+    mpPeer = new Peer("kn-" + mpRoomCode.toLowerCase());
+    mpPeer.on("open", () => {
+      document.getElementById("mp-code").value = mpRoomCode;
+      mpStatus("Room " + mpRoomCode + " is ready. Share the code, then choose a quiz below.");
+      document.getElementById("mp-start").style.display = "block";
+      mpRenderLobby();
+    });
+    mpPeer.on("connection", conn => {
+      conn.on("data", data => mpReceive(data, conn));
+      conn.on("close", () => { mpConnections.delete(conn.peer); mpPlayers.delete(conn.peer); mpRenderLobby(); mpBroadcast({type:"roster",players:Array.from(mpPlayers.entries())}); });
+    });
+    mpPeer.on("error", err => mpStatus("Room error: " + (err.type || err.message) + ". Try creating another room."));
+  }
+  function joinMultiplayerRoom() {
+    if (!window.Peer) return mpStatus("PeerJS could not load. Check your connection and refresh.");
+    const code = document.getElementById("mp-code").value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return mpStatus("Enter the 6-character room code.");
+    if (mpPeer) mpPeer.destroy();
+    mpHost = false; mpStarted = false; mpRoomCode = code;
+    mpPendingName = mpName(); mpPlayerId = "";
+    mpStatus("Connecting to room " + code + "...");
+    mpPeer = new Peer();
+    mpPeer.on("open", () => {
+      mpGuestConn = mpPeer.connect("kn-" + code.toLowerCase(), { reliable: true });
+      mpGuestConn.on("open", () => mpSend(mpGuestConn, {type:"join",name:mpPendingName}));
+      mpGuestConn.on("data", data => {
+        if (data.type === "welcome") mpPlayerId = mpPeer.id;
+        mpReceive(data, mpGuestConn);
+      });
+      mpGuestConn.on("close", () => mpStatus("Disconnected from the room."));
+    });
+    mpPeer.on("error", err => mpStatus("Connection error: " + (err.type || err.message) + ". Check the code and try again."));
+  }
+  function mpStartGame(quiz) {
+    if (!mpHost || !mpPeer || !mpPeer.open) return;
+    mpStarted = true; mpGameOver = false;
+    Object.keys(mpScores).forEach(id => mpScores[id].points = 0);
+    mpScores.host = {id:"host",name:mpPlayers.get("host"),points:0};
+    mpBroadcast({type:"game-start",quiz,players:Object.values(mpScores)});
+    startQuiz(quiz, true);
+    mpBroadcast({type:"scores",scores:Object.values(mpScores)});
+    mpStatus("Game started — room " + mpRoomCode);
+  }
+
+  document.getElementById("mp-host").addEventListener("click", createMultiplayerRoom);
+  document.getElementById("mp-join").addEventListener("click", joinMultiplayerRoom);
+  document.getElementById("mp-start").addEventListener("click", () => {
+    if (!activeQuiz) {
+      mpStatus("First click Play Quiz on the quiz you want to host, then press Start Multiplayer Quiz.");
+      return;
+    }
+    mpStartGame(activeQuiz);
+  });
 
   async function initHub() {
     const grid = document.getElementById("quiz-grid");
@@ -761,12 +922,16 @@
       `;
       card.querySelector(".play-btn").onclick = async () => {
         if (hasPreloadedData && item.data) {
-          startQuiz(item.data);
+          if (mpHost) { activeQuiz = item.data; mpStatus("Selected " + (item.data.title || "quiz") + ". Share room " + mpRoomCode + " and press Start Multiplayer Quiz."); document.getElementById("mp-start").style.display = "block"; }
+          else if (mpGuestConn) mpStatus("You are in the room. The host chooses and starts the quiz.");
+          else startQuiz(item.data);
         } else {
           try {
             const qRes = await fetch(item.file, { cache: "no-store" });
             const qData = await qRes.json();
-            startQuiz(qData);
+            if (mpHost) { activeQuiz = qData; mpStatus("Selected " + (qData.title || "quiz") + ". Share room " + mpRoomCode + " and press Start Multiplayer Quiz."); document.getElementById("mp-start").style.display = "block"; }
+            else if (mpGuestConn) mpStatus("You are in the room. The host chooses and starts the quiz.");
+            else startQuiz(qData);
           } catch (e) {
             alert("Could not load quiz file: " + item.file);
           }
@@ -803,7 +968,7 @@
     document.getElementById("hub-screen").style.display = "block";
   }
 
-  function startQuiz(quizData) {
+  function startQuiz(quizData, fromMultiplayer = false) {
     activeQuiz = quizData;
     timeLimit = quizData.timerSeconds || 20;
     currentIdx = 0;
@@ -811,6 +976,8 @@
     streak = 0;
     correctCount = 0;
     history = [];
+    if (!fromMultiplayer && !mpHost && !mpGuestConn) { mpStarted = false; mpGameOver = false; }
+    if (mpStarted && mpHost) mpLastQuestionStart = Date.now();
 
     document.getElementById("hub-screen").style.display = "none";
     document.getElementById("podium-screen").style.display = "none";
@@ -964,6 +1131,18 @@
       rightAnswer: q.options.find(o => o.correct).text
     });
 
+    if (mpStarted) {
+      if (mpHost) {
+        mpScores.host = {id:"host",name:mpPlayers.get("host"),points:score};
+        mpBroadcast({type:"scores",scores:Object.values(mpScores)});
+      } else mpSend(mpGuestConn, {type:"score",points:score});
+    }
+    if (mpStarted) {
+      if (mpHost) {
+        mpScores.host = {id:"host",name:mpPlayers.get("host"),points:score};
+        mpBroadcast({type:"scores",scores:Object.values(mpScores)});
+      } else mpSend(mpGuestConn, {type:"score",points:score});
+    }
     updateHud();
     document.getElementById("next-btn").textContent =
       currentIdx === activeQuiz.questions.length - 1 ? "View Podium" : "Next Question";
@@ -1010,8 +1189,13 @@
   }
 
   function nextQuestion() {
+    if (mpStarted && !mpHost) {
+      mpStatus("Waiting for the host to move to the next question.");
+      return;
+    }
     currentIdx++;
     if (currentIdx < activeQuiz.questions.length) {
+      if (mpStarted && mpHost) mpBroadcast({type:"next",index:currentIdx});
       loadQuestion();
     } else {
       showPodium();
@@ -1025,11 +1209,19 @@
     document.getElementById("final-stats").textContent =
       `${activeQuiz.title}: ${correctCount} out of ${activeQuiz.questions.length} right (${score.toLocaleString()} pts)`;
 
-    const competitors = [
-      { name: "You", pts: score },
-      { name: "X_x_NoScopeGod_x_X", pts: 2450 },
-      { name: "AI (Random Guessing)", pts: 820 }
-    ].sort((a, b) => b.pts - a.pts);
+    if (mpStarted) {
+      if (mpHost) {
+        mpGameOver = true;
+        mpScores.host = {id:"host",name:mpPlayers.get("host"),points:score};
+        mpBroadcast({type:"game-over",scores:Object.values(mpScores)});
+      }
+      const mine = mpScores[mpPlayerId];
+      if (mine) mine.points = score;
+    }
+    const competitors = (mpStarted
+      ? Object.values(mpScores).map(p => ({name:p.name,pts:p.points,id:p.id}))
+      : [{name:"You",pts:score},{name:"X_x_NoScopeGod_x_X",pts:2450},{name:"AI (Random Guessing)",pts:820}]
+    ).sort((a,b) => b.pts-a.pts);
 
     document.getElementById("p1-name").textContent = competitors[0].name;
     document.getElementById("p1-pts").textContent = competitors[0].pts.toLocaleString() + " pts";
@@ -1037,8 +1229,19 @@
     document.getElementById("p2-name").textContent = competitors[1].name;
     document.getElementById("p2-pts").textContent = competitors[1].pts.toLocaleString() + " pts";
 
-    document.getElementById("p3-name").textContent = competitors[2].name;
-    document.getElementById("p3-pts").textContent = competitors[2].pts.toLocaleString() + " pts";
+    document.getElementById("p3-name").textContent = competitors[2]?.name || "—";
+    document.getElementById("p3-pts").textContent = competitors[2] ? competitors[2].pts.toLocaleString() + " pts" : "—";
+    if (mpStarted) {
+      document.getElementById("final-stats").textContent = (competitors[0]?.name || "Nobody") + " wins with " + (competitors[0]?.pts || 0).toLocaleString() + " points!";
+      document.querySelector(".podium-bars").style.display = "none";
+      const board = document.createElement("div");
+      board.className = "summary-list";
+      board.innerHTML = "<h3 style='margin-bottom:10px;color:#46178f;'>Multiplayer Leaderboard</h3>";
+      competitors.forEach((p,i) => { const row=document.createElement("div"); row.className="summary-item"; row.textContent=(i+1)+". "+p.name+" — "+p.pts.toLocaleString()+" pts"; board.appendChild(row); });
+      document.getElementById("summary-list").prepend(board);
+    } else {
+      document.querySelector(".podium-bars").style.display = "flex";
+    }
 
     const list = document.getElementById("summary-list");
     list.innerHTML = "<h3 style='margin-bottom:10px; color:#46178f;'>Question Breakdown</h3>";
