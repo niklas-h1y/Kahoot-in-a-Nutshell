@@ -1223,28 +1223,37 @@
       : [{name:"You",pts:score},{name:"X_x_NoScopeGod_x_X",pts:2450},{name:"AI (Random Guessing)",pts:820}]
     ).sort((a,b) => b.pts-a.pts);
 
-    document.getElementById("p1-name").textContent = competitors[0].name;
-    document.getElementById("p1-pts").textContent = competitors[0].pts.toLocaleString() + " pts";
+    document.getElementById("p1-name").textContent = competitors[0]?.name || "—";
+    document.getElementById("p1-pts").textContent = competitors[0] ? competitors[0].pts.toLocaleString() + " pts" : "—";
 
-    document.getElementById("p2-name").textContent = competitors[1].name;
-    document.getElementById("p2-pts").textContent = competitors[1].pts.toLocaleString() + " pts";
+    document.getElementById("p2-name").textContent = competitors[1]?.name || "—";
+    document.getElementById("p2-pts").textContent = competitors[1] ? competitors[1].pts.toLocaleString() + " pts" : "—";
 
     document.getElementById("p3-name").textContent = competitors[2]?.name || "—";
     document.getElementById("p3-pts").textContent = competitors[2] ? competitors[2].pts.toLocaleString() + " pts" : "—";
     if (mpStarted) {
       document.getElementById("final-stats").textContent = (competitors[0]?.name || "Nobody") + " wins with " + (competitors[0]?.pts || 0).toLocaleString() + " points!";
       document.querySelector(".podium-bars").style.display = "none";
-      const board = document.createElement("div");
-      board.className = "summary-list";
-      board.innerHTML = "<h3 style='margin-bottom:10px;color:#46178f;'>Multiplayer Leaderboard</h3>";
-      competitors.forEach((p,i) => { const row=document.createElement("div"); row.className="summary-item"; row.textContent=(i+1)+". "+p.name+" — "+p.pts.toLocaleString()+" pts"; board.appendChild(row); });
-      document.getElementById("summary-list").prepend(board);
+      document.getElementById("restart-current-quiz-placeholder");
+      document.querySelector(".restart-btn").style.display = "none";
     } else {
       document.querySelector(".podium-bars").style.display = "flex";
     }
 
     const list = document.getElementById("summary-list");
     list.innerHTML = "<h3 style='margin-bottom:10px; color:#46178f;'>Question Breakdown</h3>";
+    if (mpStarted) {
+      const heading = document.createElement("h3");
+      heading.style.cssText = "margin:18px 0 10px;color:#46178f;";
+      heading.textContent = "Multiplayer Leaderboard";
+      list.appendChild(heading);
+      competitors.forEach((p, i) => {
+        const row = document.createElement("div");
+        row.className = "summary-item";
+        row.textContent = (i + 1) + ". " + p.name + " — " + p.pts.toLocaleString() + " pts";
+        list.appendChild(row);
+      });
+    }
     history.forEach((item, idx) => {
       const div = document.createElement("div");
       div.className = "summary-item";
