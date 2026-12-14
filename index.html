@@ -888,6 +888,7 @@
         mpStarted = true;
         mpGameOver = false;
         mpScores = Object.fromEntries((message.players || []).map(p => [p.id, p]));
+        mpQuestionDeadline = Number(message.deadline) || 0;
         startQuiz(message.quiz, true);
         mpStatus("Multiplayer game in progress — room " + mpRoomCode);
       } else if (message.type === "anti-cheat") {
@@ -901,8 +902,13 @@
           const mine = mpScores[mpPlayerId];
           if (mine) document.getElementById("score-display").textContent = "Score: " + mine.points.toLocaleString();
         }
+      } else if (message.type === "question-timer") {
+        if (message.index === currentIdx && Number.isFinite(Number(message.deadline))) {
+          mpQuestionDeadline = Number(message.deadline);
+        }
       } else if (message.type === "next") {
         currentIdx = message.index;
+        mpQuestionDeadline = 0;
         if (currentIdx < activeQuiz.questions.length) loadQuestion();
       } else if (message.type === "game-over") {
         mpScores = Object.fromEntries((message.scores || []).map(p => [p.id, p]));
@@ -961,7 +967,9 @@
     mpStarted = true; mpGameOver = false;
     Object.keys(mpScores).forEach(id => mpScores[id].points = 0);
     mpScores.host = {id:"host",name:mpPlayers.get("host"),points:0};
-    mpBroadcast({type:"game-start",quiz,players:Object.values(mpScores)});
+    mpLastQuestionStart = Date.now();
+    mpQuestionDeadline = mpLastQuestionStart + (quiz.timerSeconds || 20) * 1000;
+    mpBroadcast({type:"game-start",quiz,players:Object.values(mpScores),deadline:mpQuestionDeadline});
     startQuiz(quiz, true);
     mpBroadcast({type:"scores",scores:Object.values(mpScores)});
     mpStatus("Game started — room " + mpRoomCode);
@@ -1118,6 +1126,7 @@
     }
     document.getElementById("quiz-container").style.display = "none";
     document.getElementById("podium-screen").style.display = "none";
+    document.querySelector(".restart-btn").style.display = "inline-block";
     document.getElementById("game-hud").style.display = "none";
     document.getElementById("hub-screen").style.display = "block";
     showHubTab("home");
@@ -1135,6 +1144,8 @@
     const antiCheatNotice = document.getElementById("anticheat-status");
     if (antiCheatNotice) antiCheatNotice.style.display = "none";
     if (!fromMultiplayer && !mpHost && !mpGuestConn) { mpStarted = false; mpGameOver = false; }
+    document.querySelector(".restart-btn").style.display = "inline-block";
+    mpQuestionDeadline = 0;
     if (mpStarted && mpHost) mpLastQuestionStart = Date.now();
 
     document.getElementById("hub-screen").style.display = "none";
@@ -1173,6 +1184,17 @@
     answered = false;
     clearInterval(timer);
     timeLeft = timeLimit;
+    if (mpStarted) {
+      if (mpHost) {
+        mpLastQuestionStart = Date.now();
+        mpQuestionDeadline = mpLastQuestionStart + timeLimit * 1000;
+        mpBroadcast({type:"question-timer",index:currentIdx,deadline:mpQuestionDeadline});
+      } else if (!mpQuestionDeadline) {
+        mpQuestionDeadline = Date.now() + timeLimit * 1000;
+      }
+    } else {
+      mpQuestionDeadline = 0;
+    }
 
     const q = activeQuiz.questions[currentIdx];
     updateHud();
@@ -1211,7 +1233,11 @@
 
     updateTimerDisplay();
     timer = setInterval(() => {
-      timeLeft -= 0.25;
+      if (mpStarted && mpQuestionDeadline) {
+        timeLeft = Math.max(0, (mpQuestionDeadline - Date.now()) / 1000);
+      } else {
+        timeLeft = Math.max(0, timeLeft - 0.25);
+      }
       if (timeLeft <= 0) {
         timeLeft = 0;
         updateTimerDisplay();
@@ -1295,12 +1321,6 @@
         mpBroadcast({type:"scores",scores:Object.values(mpScores)});
       } else mpSend(mpGuestConn, {type:"score",points:score});
     }
-    if (mpStarted) {
-      if (mpHost) {
-        mpScores.host = {id:"host",name:mpPlayers.get("host"),points:score};
-        mpBroadcast({type:"scores",scores:Object.values(mpScores)});
-      } else mpSend(mpGuestConn, {type:"score",points:score});
-    }
     updateHud();
     document.getElementById("next-btn").textContent =
       currentIdx === activeQuiz.questions.length - 1 ? "View Podium" : "Next Question";
@@ -1340,6 +1360,14 @@
       rightAnswer: rightOpt.text
     });
 
+    if (mpStarted) {
+      if (mpHost) {
+        mpScores.host = {id:"host",name:mpPlayers.get("host"),points:score};
+        mpBroadcast({type:"scores",scores:Object.values(mpScores)});
+      } else {
+        mpSend(mpGuestConn, {type:"score",points:score});
+      }
+    }
     updateHud();
     document.getElementById("next-btn").textContent =
       currentIdx === activeQuiz.questions.length - 1 ? "View Podium" : "Next Question";
