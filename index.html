@@ -556,6 +556,7 @@
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
             <button class="play-btn" id="quiz-sign-in" style="width:auto;">Sign in</button>
             <button class="hint-btn" id="quiz-sign-up">Create account</button>
+            <button class="hint-btn" id="quiz-forgot-password" type="button">Forgot password?</button>
           </div>
           <p id="quiz-auth-message" role="status" style="margin-top:12px;color:#46178f;"></p>
         </div>
@@ -564,6 +565,28 @@
             <p id="quiz-signed-in-as" style="color:#26890c;font-weight:800;"></p>
             <button class="hint-btn" id="quiz-sign-out">Sign out</button>
           </div>
+          <section style="background:#f7f3fc;border:1px solid #e3d9f0;border-radius:12px;padding:18px;margin-bottom:20px;">
+            <h3 style="color:#46178f;margin-bottom:8px;">Account settings</h3>
+            <p style="color:#555;margin-bottom:12px;">Change the password connected to your email address.</p>
+            <label for="account-current-password" style="display:block;font-weight:700;margin:8px 0 5px;">Current password</label>
+            <input id="account-current-password" type="password" autocomplete="current-password" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;">
+            <label for="account-new-password" style="display:block;font-weight:700;margin:10px 0 5px;">New password</label>
+            <input id="account-new-password" type="password" autocomplete="new-password" minlength="8" placeholder="Use at least 8 characters" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;">
+            <label for="account-confirm-password" style="display:block;font-weight:700;margin:10px 0 5px;">Confirm new password</label>
+            <input id="account-confirm-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;">
+            <button class="play-btn" id="account-change-password" type="button" style="width:auto;margin-top:14px;">Change password</button>
+            <p id="account-password-message" role="status" style="margin-top:10px;color:#46178f;font-weight:700;"></p>
+          </section>
+          <section id="password-recovery-panel" style="display:none;background:#fff8dc;border:1px solid #e8d28a;border-radius:12px;padding:18px;margin-bottom:20px;">
+            <h3 style="color:#7a5700;margin-bottom:8px;">Choose a new password</h3>
+            <p style="color:#665322;margin-bottom:12px;">You opened a password reset link. Enter your new password below.</p>
+            <label for="recovery-new-password" style="display:block;font-weight:700;margin:8px 0 5px;">New password</label>
+            <input id="recovery-new-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;">
+            <label for="recovery-confirm-password" style="display:block;font-weight:700;margin:10px 0 5px;">Confirm new password</label>
+            <input id="recovery-confirm-password" type="password" autocomplete="new-password" minlength="8" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;">
+            <button class="play-btn" id="recovery-save-password" type="button" style="width:auto;margin-top:14px;">Save new password</button>
+            <p id="recovery-password-message" role="status" style="margin-top:10px;color:#7a5700;font-weight:700;"></p>
+          </section>
           <h3 id="quiz-editor-heading" style="color:#46178f;margin-bottom:12px;">New quiz</h3>
           <label style="display:block;font-weight:800;margin:10px 0 5px;">Quiz title</label>
           <input id="builder-title" maxlength="100" placeholder="My awesome quiz" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;">
@@ -1482,9 +1505,14 @@
     const result = await supabaseClient.auth.getSession();
     currentQuizUser = result.data.session ? result.data.session.user : null;
     updateQuizAccountUI();
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
+    supabaseClient.auth.onAuthStateChange((event, session) => {
       currentQuizUser = session ? session.user : null;
       updateQuizAccountUI();
+      if (event === "PASSWORD_RECOVERY") {
+        document.getElementById("password-recovery-panel").style.display = "block";
+        document.getElementById("recovery-password-message").textContent = "Enter and confirm your new password.";
+        document.getElementById("create-quiz-view").scrollIntoView({behavior:"smooth",block:"start"});
+      }
       if (currentQuizUser) {
         loadMyQuizzes();
         loadCommunityQuizzes();
@@ -1705,6 +1733,57 @@
 
   document.getElementById("quiz-sign-in").addEventListener("click",()=>quizAuth("signin"));
   document.getElementById("quiz-sign-up").addEventListener("click",()=>quizAuth("signup"));
+  document.getElementById("quiz-forgot-password").addEventListener("click",async()=>{
+    const email=document.getElementById("quiz-auth-email").value.trim();
+    const message=document.getElementById("quiz-auth-message");
+    if(!email){message.textContent="Enter your account email first.";return;}
+    const button=document.getElementById("quiz-forgot-password");button.disabled=true;message.textContent="Sending reset email...";
+    try{
+      const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://niklas-h1y.github.io/Kahoot-in-a-Nutshell/"});
+      if(error)throw error;
+      message.textContent="If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.";
+    }catch(error){message.textContent=error.message||"Could not send the reset email.";}
+    finally{button.disabled=false;}
+  });
+  document.getElementById("account-change-password").addEventListener("click",async()=>{
+    const current=document.getElementById("account-current-password").value;
+    const next=document.getElementById("account-new-password").value;
+    const confirm=document.getElementById("account-confirm-password").value;
+    const message=document.getElementById("account-password-message");
+    if(!current||!next||!confirm){message.textContent="Please fill in all three password fields.";return;}
+    if(next.length<8){message.textContent="Choose a password with at least 8 characters.";return;}
+    if(next!==confirm){message.textContent="The new passwords do not match.";return;}
+    if(next===current){message.textContent="Choose a password different from your current one.";return;}
+    const button=document.getElementById("account-change-password");button.disabled=true;message.textContent="Updating password...";
+    try{
+      const {error}=await supabaseClient.auth.updateUser({password:next,currentPassword:current});
+      if(error)throw error;
+      document.getElementById("account-current-password").value="";
+      document.getElementById("account-new-password").value="";
+      document.getElementById("account-confirm-password").value="";
+      message.textContent="Password changed successfully!";
+    }catch(error){message.textContent=error.message||"Could not change your password. Check your current password and try again.";}
+    finally{button.disabled=false;}
+  });
+  document.getElementById("recovery-save-password").addEventListener("click",async()=>{
+    const next=document.getElementById("recovery-new-password").value;
+    const confirm=document.getElementById("recovery-confirm-password").value;
+    const message=document.getElementById("recovery-password-message");
+    if(!next||!confirm){message.textContent="Please fill in both password fields.";return;}
+    if(next.length<8){message.textContent="Choose a password with at least 8 characters.";return;}
+    if(next!==confirm){message.textContent="The new passwords do not match.";return;}
+    const button=document.getElementById("recovery-save-password");button.disabled=true;message.textContent="Saving password...";
+    try{
+      const {error}=await supabaseClient.auth.updateUser({password:next});
+      if(error)throw error;
+      document.getElementById("recovery-new-password").value="";
+      document.getElementById("recovery-confirm-password").value="";
+      message.textContent="Your password has been reset successfully. You can now use it to sign in.";
+      document.getElementById("password-recovery-panel").style.display="none";
+      document.getElementById("account-password-message").textContent="Password updated successfully!";
+    }catch(error){message.textContent=error.message||"Could not reset your password. Request a fresh reset email and try again.";}
+    finally{button.disabled=false;}
+  });
   document.getElementById("quiz-sign-out").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentQuizUser=null;updateQuizAccountUI();});
   document.getElementById("builder-add-question").addEventListener("click",()=>addQuestionEditor());
   document.getElementById("builder-save-draft").addEventListener("click",()=>saveBuilderQuiz("draft"));
