@@ -524,6 +524,7 @@
       <div id="hub-choice" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:26px auto;max-width:680px;">
         <button class="next-btn" onclick="showHubTab('quizzes')" style="min-width:220px;min-height:110px;font-size:1.35rem;">🎮 Quizzes</button>
         <button class="hint-btn" onclick="showHubTab('join')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">🔑 Join Room</button>
+        <button class="next-btn" onclick="showHubTab('create')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#26890c;box-shadow:0 4px 0 #185a07;">✏️ Create Quiz</button>
       </div>
       <div id="join-room-view" style="display:none;text-align:center;background:#fff;border-radius:14px;padding:28px;max-width:520px;margin:24px auto;box-shadow:0 4px 12px rgba(0,0,0,.08);">
         <h2 style="color:#46178f;margin-bottom:14px;">Join a game</h2>
@@ -534,7 +535,55 @@
       <div id="quiz-tab-view" style="display:none;">
         <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:16px;">← Back</button>
         <div class="quiz-grid" id="quiz-grid"></div>
+        <h2 style="color:#46178f;margin:28px 0 14px;">🌍 Community Quizzes</h2>
+        <div class="quiz-grid" id="community-quiz-grid"><p style="grid-column:1/-1;text-align:center;color:#666;">Loading published community quizzes...</p></div>
       </div>
+
+      <div id="create-quiz-view" style="display:none;max-width:820px;margin:20px auto;background:#fff;border-radius:14px;padding:24px;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+        <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:18px;">← Back</button>
+        <h2 style="color:#46178f;margin-bottom:8px;">Create your own quiz</h2>
+        <p style="color:#666;margin-bottom:18px;">Sign in to save quizzes to the community library. Keep a quiz as a draft or publish it for everyone.</p>
+        <div id="quiz-auth-panel" style="background:#f7f3fc;border-radius:12px;padding:18px;">
+          <h3 style="color:#46178f;margin-bottom:12px;">Your account</h3>
+          <label style="display:block;font-weight:700;margin:10px 0 5px;">Email</label>
+          <input id="quiz-auth-email" type="email" autocomplete="email" placeholder="you@example.com" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;">
+          <label style="display:block;font-weight:700;margin:10px 0 5px;">Password</label>
+          <input id="quiz-auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button class="play-btn" id="quiz-sign-in" style="width:auto;">Sign in</button>
+            <button class="hint-btn" id="quiz-sign-up">Create account</button>
+          </div>
+          <p id="quiz-auth-message" role="status" style="margin-top:12px;color:#46178f;"></p>
+        </div>
+        <div id="quiz-editor-panel" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+            <p id="quiz-signed-in-as" style="color:#26890c;font-weight:800;"></p>
+            <button class="hint-btn" id="quiz-sign-out">Sign out</button>
+          </div>
+          <h3 id="quiz-editor-heading" style="color:#46178f;margin-bottom:12px;">New quiz</h3>
+          <label style="display:block;font-weight:800;margin:10px 0 5px;">Quiz title</label>
+          <input id="builder-title" maxlength="100" placeholder="My awesome quiz" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;">
+          <label style="display:block;font-weight:800;margin:12px 0 5px;">Description</label>
+          <textarea id="builder-description" maxlength="500" rows="2" placeholder="What is this quiz about?" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;resize:vertical;"></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div><label style="display:block;font-weight:800;margin-bottom:5px;">Difficulty</label><input id="builder-difficulty" maxlength="40" value="Custom" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;"></div>
+            <div><label style="display:block;font-weight:800;margin-bottom:5px;">Timer per question (seconds)</label><input id="builder-timer" type="number" min="5" max="120" value="20" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:8px;"></div>
+          </div>
+          <h3 style="color:#46178f;margin:22px 0 10px;">Questions</h3>
+          <div id="builder-questions"></div>
+          <button class="hint-btn" id="builder-add-question" style="margin-top:12px;">＋ Add question</button>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
+            <button class="hint-btn" id="builder-save-draft">Save draft</button>
+            <button class="play-btn" id="builder-publish" style="width:auto;">Publish quiz</button>
+            <button class="hint-btn" id="builder-new">＋ New quiz</button>
+          </div>
+          <p id="builder-message" role="status" style="color:#46178f;font-weight:700;margin-bottom:16px;"></p>
+          <hr style="border:0;border-top:1px solid #eee;margin:20px 0;">
+          <h3 style="color:#46178f;margin-bottom:12px;">My quizzes</h3>
+          <div id="my-quizzes-list"><p style="color:#666;">Loading your quizzes...</p></div>
+        </div>
+      </div>
+
       <input id="mp-name" type="hidden" value="Player"><div id="mp-room-view" style="display:none;text-align:center;background:#46178f;color:white;border-radius:16px;padding:28px 20px;max-width:700px;margin:24px auto;box-shadow:0 8px 24px rgba(0,0,0,.18);">
         <div style="font-size:.9rem;font-weight:800;opacity:.85;letter-spacing:2px;">GAME PIN</div>
         <div id="mp-room-code-display" style="font-size:clamp(2.8rem,10vw,4.5rem);font-weight:1000;letter-spacing:8px;margin:4px 0 12px;">------</div>
@@ -610,6 +659,7 @@
   </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
   // Auto-detect GitHub owner/repo from *.github.io URL, or fallback to your repo
@@ -784,6 +834,7 @@
     document.getElementById("join-room-view").style.display = tab === "join" ? "block" : "none";
     document.getElementById("quiz-tab-view").style.display = tab === "quizzes" ? "block" : "none";
     document.getElementById("mp-room-view").style.display = tab === "lobby" ? "block" : "none";
+    document.getElementById("create-quiz-view").style.display = tab === "create" ? "block" : "none";
     document.querySelector(".hub-header").style.display = tab === "home" ? "block" : "none";
   }
   function mpRenderLobby() {
@@ -1033,6 +1084,7 @@
       };
       grid.appendChild(card);
     });
+    loadCommunityQuizzes();
   }
 
   function loadLocalFile(event) {
@@ -1381,6 +1433,252 @@
       .replace(/"/g, "&quot;");
   }
 
+
+  const SUPABASE_URL = "https://inpiskqwbogipmuchwyc.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZHlyclqI4p59vk4SsttUrA_Kt8ZsE-R";
+  const supabaseClient = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  let currentQuizUser = null;
+  let editingQuizId = null;
+  let questionEditorCounter = 0;
+
+  async function initQuizBackend() {
+    if (!supabaseClient) {
+      const msg = document.getElementById("quiz-auth-message");
+      if (msg) msg.textContent = "The quiz service could not load. Please refresh and try again.";
+      return;
+    }
+    const result = await supabaseClient.auth.getSession();
+    currentQuizUser = result.data.session ? result.data.session.user : null;
+    updateQuizAccountUI();
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      currentQuizUser = session ? session.user : null;
+      updateQuizAccountUI();
+      if (currentQuizUser) {
+        loadMyQuizzes();
+        loadCommunityQuizzes();
+      }
+    });
+  }
+
+  function updateQuizAccountUI() {
+    const authPanel = document.getElementById("quiz-auth-panel");
+    const editorPanel = document.getElementById("quiz-editor-panel");
+    if (!authPanel || !editorPanel) return;
+    authPanel.style.display = currentQuizUser ? "none" : "block";
+    editorPanel.style.display = currentQuizUser ? "block" : "none";
+    const signedIn = document.getElementById("quiz-signed-in-as");
+    if (signedIn && currentQuizUser) signedIn.textContent = "Signed in as " + currentQuizUser.email;
+    if (currentQuizUser) loadMyQuizzes();
+  }
+
+  async function quizAuth(action) {
+    const email = document.getElementById("quiz-auth-email").value.trim();
+    const password = document.getElementById("quiz-auth-password").value;
+    const message = document.getElementById("quiz-auth-message");
+    message.textContent = "";
+    if (!email || !password) { message.textContent = "Enter your email and password first."; return; }
+    if (password.length < 6) { message.textContent = "Your password must be at least 6 characters."; return; }
+    const button = document.getElementById(action === "signup" ? "quiz-sign-up" : "quiz-sign-in");
+    button.disabled = true;
+    try {
+      const result = action === "signup"
+        ? await supabaseClient.auth.signUp({email:email,password:password})
+        : await supabaseClient.auth.signInWithPassword({email:email,password:password});
+      if (result.error) throw result.error;
+      if (action === "signup" && !result.data.session) {
+        message.textContent = "Account created! Check your email to confirm it, then sign in.";
+      } else {
+        message.textContent = "You're signed in!";
+        currentQuizUser = result.data.user || (result.data.session && result.data.session.user) || currentQuizUser;
+        updateQuizAccountUI();
+      }
+    } catch (error) {
+      message.textContent = error.message || "Could not sign in.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function resetQuizBuilder() {
+    editingQuizId = null;
+    document.getElementById("quiz-editor-heading").textContent = "New quiz";
+    document.getElementById("builder-title").value = "";
+    document.getElementById("builder-description").value = "";
+    document.getElementById("builder-difficulty").value = "Custom";
+    document.getElementById("builder-timer").value = "20";
+    document.getElementById("builder-questions").innerHTML = "";
+    document.getElementById("builder-message").textContent = "";
+    questionEditorCounter = 0;
+    addQuestionEditor();
+  }
+
+  function addQuestionEditor(questionData) {
+    const wrap = document.createElement("section");
+    const index = questionEditorCounter++;
+    wrap.className = "editor-question";
+    wrap.style.cssText = "border:1px solid #e3d9f0;border-left:5px solid #864cbf;border-radius:10px;padding:16px;margin:12px 0;background:#fcfaff;";
+    const options = (questionData && questionData.options) || [];
+    let optionRows = "";
+    for (let i=0; i<4; i++) {
+      const opt = options[i] || {text:"",correct:i===0,reason:""};
+      optionRows += '<div style="display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start;margin:8px 0;">'
+        + '<label title="Mark as correct" style="padding-top:10px;"><input type="radio" name="correct-' + index + '" value="' + i + '" ' + (opt.correct ? "checked" : "") + ' aria-label="Correct answer ' + (i+1) + '"></label>'
+        + '<div><input data-option-text maxlength="300" placeholder="Answer option ' + (i+1) + '" value="' + escapeHtml(opt.text || "") + '" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:7px;">'
+        + '<input data-option-reason maxlength="300" placeholder="Optional explanation shown after answering" value="' + escapeHtml(opt.reason || "") + '" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:7px;margin-top:5px;font-size:.9rem;"></div></div>';
+    }
+    wrap.innerHTML = '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;"><strong style="color:#46178f;">Question</strong><button type="button" class="hint-btn remove-question" style="padding:5px 10px;">Remove</button></div>'
+      + '<input data-question maxlength="2000" placeholder="Write your question..." value="' + escapeHtml((questionData && questionData.question) || "") + '" style="width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;">'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><input data-topic maxlength="80" placeholder="Topic (optional)" value="' + escapeHtml((questionData && questionData.topic) || "") + '" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:7px;"><input data-hint maxlength="500" placeholder="Hint (optional)" value="' + escapeHtml((questionData && questionData.hint) || "") + '" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:7px;"></div>'
+      + '<p style="font-size:.85rem;color:#666;margin:12px 0 4px;">Enter answer choices and select the circle next to the correct answer.</p>' + optionRows;
+    wrap.querySelector(".remove-question").onclick = () => {
+      if (document.querySelectorAll(".editor-question").length <= 1) {
+        document.getElementById("builder-message").textContent = "A quiz needs at least one question.";
+        return;
+      }
+      wrap.remove();
+    };
+    document.getElementById("builder-questions").appendChild(wrap);
+  }
+
+  function collectBuilderQuestions() {
+    const cards = Array.from(document.querySelectorAll(".editor-question"));
+    if (!cards.length) throw new Error("Add at least one question.");
+    return cards.map((card, index) => {
+      const question = card.querySelector("[data-question]").value.trim();
+      const topic = card.querySelector("[data-topic]").value.trim() || "Random";
+      const hint = card.querySelector("[data-hint]").value.trim();
+      const correct = card.querySelector('input[type="radio"]:checked');
+      if (!question) throw new Error("Question " + (index+1) + " is empty.");
+      if (!correct) throw new Error("Choose the correct answer for question " + (index+1) + ".");
+      const textInputs = Array.from(card.querySelectorAll("[data-option-text]"));
+      const reasonInputs = Array.from(card.querySelectorAll("[data-option-reason]"));
+      const options = textInputs.map((input, i) => ({text:input.value.trim(),correct:Number(correct.value)===i,reason:reasonInputs[i].value.trim()}));
+      if (options.filter(o => o.text).length < 2) throw new Error("Question " + (index+1) + " needs at least two answer choices.");
+      if (!options[Number(correct.value)].text) throw new Error("The correct answer for question " + (index+1) + " is empty.");
+      return {position:index,topic:topic,question:question,hint:hint,options:options.filter(o => o.text)};
+    });
+  }
+
+  async function saveBuilderQuiz(status) {
+    const message = document.getElementById("builder-message");
+    message.textContent = "";
+    if (!currentQuizUser) { message.textContent = "Sign in before saving a quiz."; return; }
+    try {
+      const title = document.getElementById("builder-title").value.trim();
+      if (title.length < 3) throw new Error("Give your quiz a title with at least 3 characters.");
+      const description = document.getElementById("builder-description").value.trim();
+      const difficulty = document.getElementById("builder-difficulty").value.trim() || "Custom";
+      const timerSeconds = Number(document.getElementById("builder-timer").value);
+      if (!Number.isInteger(timerSeconds) || timerSeconds < 5 || timerSeconds > 120) throw new Error("The timer must be between 5 and 120 seconds.");
+      const questions = collectBuilderQuestions();
+      const quizPayload = {owner_id:currentQuizUser.id,title:title,description:description,difficulty:difficulty,timer_seconds:timerSeconds,status:status,published_at:status==="published" ? new Date().toISOString() : null};
+      let quizId = editingQuizId;
+      if (quizId) {
+        const updateResult = await supabaseClient.from("quizzes").update(quizPayload).eq("id",quizId);
+        if (updateResult.error) throw updateResult.error;
+        const deleteResult = await supabaseClient.from("quiz_questions").delete().eq("quiz_id",quizId);
+        if (deleteResult.error) throw deleteResult.error;
+      } else {
+        const insertResult = await supabaseClient.from("quizzes").insert(quizPayload).select("id").single();
+        if (insertResult.error) throw insertResult.error;
+        quizId = insertResult.data.id;
+        editingQuizId = quizId;
+      }
+      const rows = questions.map(q => Object.assign({},q,{quiz_id:quizId}));
+      const questionResult = await supabaseClient.from("quiz_questions").insert(rows);
+      if (questionResult.error) throw questionResult.error;
+      message.textContent = status === "published" ? "🎉 Quiz published! It is now in the Community Quizzes library." : "Draft saved. You can publish it whenever you're ready.";
+      document.getElementById("quiz-editor-heading").textContent = title;
+      await loadMyQuizzes();
+      await loadCommunityQuizzes();
+    } catch (error) {
+      message.textContent = error.message || "Could not save this quiz.";
+    }
+  }
+
+  async function loadMyQuizzes() {
+    if (!currentQuizUser || !supabaseClient) return;
+    const list = document.getElementById("my-quizzes-list");
+    if (!list) return;
+    const result = await supabaseClient.from("quizzes").select("id,title,status,updated_at").eq("owner_id",currentQuizUser.id).order("updated_at",{ascending:false});
+    if (result.error) { list.textContent = "Could not load your quizzes: " + result.error.message; return; }
+    list.innerHTML = "";
+    if (!result.data || !result.data.length) { list.textContent = "You haven't created any quizzes yet."; return; }
+    result.data.forEach(quiz => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee;";
+      const info = document.createElement("div");
+      const title = document.createElement("strong"); title.textContent = quiz.title;
+      const status = document.createElement("span"); status.textContent = " · " + quiz.status; status.style.color = quiz.status==="published" ? "#26890c" : "#777";
+      info.append(title,status);
+      const actions = document.createElement("div"); actions.style.cssText = "display:flex;gap:8px;";
+      const edit = document.createElement("button"); edit.className="hint-btn"; edit.textContent="Edit"; edit.onclick=()=>editMyQuiz(quiz.id);
+      const del = document.createElement("button"); del.className="hint-btn"; del.textContent="Delete"; del.onclick=()=>deleteMyQuiz(quiz.id);
+      actions.append(edit,del); row.append(info,actions); list.appendChild(row);
+    });
+  }
+
+  async function editMyQuiz(id) {
+    const result = await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,status,quiz_questions(position,topic,question,hint,options)").eq("id",id).single();
+    if (result.error) { document.getElementById("builder-message").textContent=result.error.message; return; }
+    const data=result.data;
+    editingQuizId=data.id;
+    document.getElementById("quiz-editor-heading").textContent="Editing quiz";
+    document.getElementById("builder-title").value=data.title;
+    document.getElementById("builder-description").value=data.description || "";
+    document.getElementById("builder-difficulty").value=data.difficulty || "Custom";
+    document.getElementById("builder-timer").value=data.timer_seconds || 20;
+    const host=document.getElementById("builder-questions"); host.innerHTML=""; questionEditorCounter=0;
+    (data.quiz_questions || []).sort((a,b)=>a.position-b.position).forEach(q=>addQuestionEditor(q));
+    if (!data.quiz_questions || !data.quiz_questions.length) addQuestionEditor();
+    document.getElementById("builder-message").textContent="Editing your " + data.status + " quiz.";
+    document.getElementById("quiz-editor-heading").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+
+  async function deleteMyQuiz(id) {
+    if (!confirm("Delete this quiz and all its questions? This cannot be undone.")) return;
+    const result=await supabaseClient.from("quizzes").delete().eq("id",id);
+    if (result.error) { document.getElementById("builder-message").textContent=result.error.message; return; }
+    if (editingQuizId===id) resetQuizBuilder();
+    document.getElementById("builder-message").textContent="Quiz deleted.";
+    await loadMyQuizzes(); await loadCommunityQuizzes();
+  }
+
+  async function loadCommunityQuizzes() {
+    const grid=document.getElementById("community-quiz-grid");
+    if (!grid || !supabaseClient) return;
+    const result=await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,quiz_questions(position,topic,question,hint,options)").eq("status","published").order("published_at",{ascending:false});
+    grid.innerHTML="";
+    if (result.error) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>Community quizzes are temporarily unavailable.</p>"; return; }
+    if (!result.data || !result.data.length) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>No community quizzes published yet. Be the first to create one!</p>"; return; }
+    result.data.forEach(row => {
+      const questions=(row.quiz_questions || []).sort((a,b)=>a.position-b.position).map(q=>({topic:q.topic,question:q.question,hint:q.hint,options:q.options}));
+      const quizData={title:row.title,description:row.description,difficulty:row.difficulty,timerSeconds:row.timer_seconds,questions:questions};
+      const card=document.createElement("div"); card.className="quiz-card";
+      const meta=document.createElement("div"); meta.className="quiz-meta";
+      const badge=document.createElement("span"); badge.className="diff-pill"; badge.textContent="Community";
+      const count=document.createElement("span"); count.className="q-count-pill"; count.textContent=questions.length+" Questions";
+      meta.append(badge,count);
+      const title=document.createElement("div"); title.className="quiz-card-title"; title.textContent=row.title;
+      const desc=document.createElement("div"); desc.className="quiz-card-desc"; desc.textContent=row.description || "Community-created quiz.";
+      const actions=document.createElement("div"); actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;";
+      const play=document.createElement("button"); play.className="play-btn"; play.style.flex="1"; play.textContent="Play Quiz";
+      play.onclick=()=>{ if(mpHost){activeQuiz=quizData;mpStatus("Selected "+quizData.title+". Share room "+mpRoomCode+" and press Start Game.");document.getElementById("mp-start").style.display="block";} else if(mpGuestConn){mpStatus("The host chooses and starts the quiz.");} else startQuiz(quizData); };
+      const room=document.createElement("button"); room.className="hint-btn"; room.style.flex="1"; room.textContent="Select for Room";
+      room.onclick=async()=>{const name=prompt("Choose your player name:","Host");if(name===null)return;document.getElementById("mp-name").value=name.trim().slice(0,20)||"Host";activeQuiz=quizData;await createMultiplayerRoom();};
+      actions.append(play,room); card.append(meta,title,desc,actions); grid.appendChild(card);
+    });
+  }
+
+  document.getElementById("quiz-sign-in").addEventListener("click",()=>quizAuth("signin"));
+  document.getElementById("quiz-sign-up").addEventListener("click",()=>quizAuth("signup"));
+  document.getElementById("quiz-sign-out").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentQuizUser=null;updateQuizAccountUI();});
+  document.getElementById("builder-add-question").addEventListener("click",()=>addQuestionEditor());
+  document.getElementById("builder-save-draft").addEventListener("click",()=>saveBuilderQuiz("draft"));
+  document.getElementById("builder-publish").addEventListener("click",()=>saveBuilderQuiz("published"));
+  document.getElementById("builder-new").addEventListener("click",resetQuizBuilder);
+
+  initQuizBackend();
   initHub();
 </script>
 </body>
