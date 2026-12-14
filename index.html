@@ -750,10 +750,20 @@
     }
   }
   document.addEventListener("keydown", event => {
-    if (event.key === "F12" || event.keyCode === 123) {
+    const key = String(event.key || "").toLowerCase();
+    const devtoolsShortcut =
+      key === "f12" || event.keyCode === 123 ||
+      (event.ctrlKey && event.shiftKey && ["i", "j", "c", "k"].includes(key)) ||
+      (event.ctrlKey && key === "u") ||
+      (event.metaKey && event.altKey && ["i", "j", "c"].includes(key));
+    if (devtoolsShortcut) {
       event.preventDefault();
+      event.stopPropagation();
       flagF12Attempt();
     }
+  }, true);
+  document.addEventListener("contextmenu", event => {
+    if (document.getElementById("quiz-container").style.display === "block") event.preventDefault();
   }, true);
 
   function mpStatus(message) {
@@ -1315,7 +1325,7 @@
       if (mine) mine.points = score;
     }
     const competitors = (mpStarted
-      ? Object.values(mpScores).map(p => ({name:p.name,pts:p.points,id:p.id}))
+      ? Object.values(mpScores).map(p => ({name:p.name,pts:p.points,id:p.id,flagged:!!p.flagged}))
       : [{name:"You",pts:score},{name:"X_x_NoScopeGod_x_X",pts:2450},{name:"AI (Random Guessing)",pts:820}]
     ).sort((a,b) => b.pts-a.pts);
 
@@ -1346,7 +1356,7 @@
       competitors.forEach((p, i) => {
         const row = document.createElement("div");
         row.className = "summary-item";
-        row.textContent = (i + 1) + ". " + p.name + " — " + p.pts.toLocaleString() + " pts";
+        row.textContent = (i + 1) + ". " + p.name + " — " + p.pts.toLocaleString() + " pts" + (p.flagged ? " [FLAGGED]" : "");
         list.appendChild(row);
       });
     }
