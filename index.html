@@ -521,19 +521,32 @@
     </div>
 
 
-      <div id="multiplayer-panel" style="background:#fff;border-radius:12px;padding:16px;margin:0 auto 22px;max-width:660px;width:100%;box-shadow:0 4px 12px rgba(0,0,0,.08);text-align:center;">
-        <strong style="color:#46178f;font-size:1.05rem;">Multiplayer</strong>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
-          <input id="mp-name" maxlength="20" placeholder="Your name" aria-label="Your name" style="padding:10px;border:1px solid #ccc;border-radius:8px;min-width:130px;">
-          <button class="next-btn" id="mp-host">Create Room</button>
-          <input id="mp-code" maxlength="6" placeholder="Room code" aria-label="Room code" style="padding:10px;border:1px solid #ccc;border-radius:8px;width:120px;text-transform:uppercase;">
-          <button class="hint-btn" id="mp-join">Join Room</button>
-        </div>
-        <div id="mp-status" role="status" style="margin-top:10px;color:#555;font-size:.95rem;">Create a room or join a friend's room. The host chooses the quiz.</div>
-        <div id="mp-lobby" style="display:none;margin-top:10px;color:#46178f;font-weight:700;"></div>
-        <button class="play-btn" id="mp-start" style="display:none;max-width:260px;margin:12px auto 0;">Start Multiplayer Quiz</button>
+      <div id="hub-choice" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:26px auto;max-width:680px;">
+        <button class="next-btn" onclick="showHubTab('quizzes')" style="min-width:220px;min-height:110px;font-size:1.35rem;">🎮 Quizzes</button>
+        <button class="hint-btn" onclick="showHubTab('join')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">🔑 Join Room</button>
       </div>
-    <div class="quiz-grid" id="quiz-grid"></div>
+      <div id="join-room-view" style="display:none;text-align:center;background:#fff;border-radius:14px;padding:28px;max-width:520px;margin:24px auto;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+        <h2 style="color:#46178f;margin-bottom:14px;">Join a game</h2>
+        <input id="mp-code" maxlength="6" placeholder="ENTER ROOM CODE" aria-label="Room code" style="padding:14px;border:2px solid #ddd;border-radius:8px;width:min(260px,100%);text-align:center;font-size:1.2rem;letter-spacing:4px;text-transform:uppercase;">
+        <div style="margin-top:14px;"><button class="next-btn" id="mp-join">Join Room</button></div>
+        <button class="hint-btn" onclick="showHubTab('home')" style="margin-top:14px;">Back</button>
+      </div>
+      <div id="quiz-tab-view" style="display:none;">
+        <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:16px;">← Back</button>
+        <div class="quiz-grid" id="quiz-grid"></div>
+      </div>
+      <div id="mp-room-view" style="display:none;text-align:center;background:#46178f;color:white;border-radius:16px;padding:28px 20px;max-width:700px;margin:24px auto;box-shadow:0 8px 24px rgba(0,0,0,.18);">
+        <div style="font-size:.9rem;font-weight:800;opacity:.85;letter-spacing:2px;">GAME PIN</div>
+        <div id="mp-room-code-display" style="font-size:clamp(2.8rem,10vw,4.5rem);font-weight:1000;letter-spacing:8px;margin:4px 0 12px;">------</div>
+        <h2 style="margin-bottom:8px;">You're in the lobby!</h2>
+        <div id="mp-status" role="status" style="margin:8px 0 18px;color:#eee;">Waiting for players...</div>
+        <div style="background:#fff;color:#333;border-radius:12px;padding:18px;text-align:left;">
+          <strong style="color:#46178f;font-size:1.05rem;">Players</strong>
+          <div id="mp-lobby" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;"></div>
+        </div>
+        <button class="play-btn" id="mp-start" style="display:none;max-width:280px;margin:18px auto 0;">Start Game</button>
+        <button class="hint-btn" onclick="returnToHub()" style="margin-top:12px;background:#fff;">Leave Lobby</button>
+      </div>
   </div>
 
   <!-- Active Quiz Screen -->
@@ -733,12 +746,24 @@
   function mpBroadcast(message) {
     mpConnections.forEach(conn => mpSend(conn, message));
   }
+  function showHubTab(tab) {
+    document.getElementById("hub-choice").style.display = tab === "home" ? "flex" : "none";
+    document.getElementById("join-room-view").style.display = tab === "join" ? "block" : "none";
+    document.getElementById("quiz-tab-view").style.display = tab === "quizzes" ? "block" : "none";
+    document.getElementById("mp-room-view").style.display = tab === "lobby" ? "block" : "none";
+    document.querySelector(".hub-header").style.display = tab === "home" ? "block" : "none";
+  }
   function mpRenderLobby() {
     const lobby = document.getElementById("mp-lobby");
     if (!lobby) return;
-    const names = [mpPlayers.get("host") || mpPendingName, ...Array.from(mpPlayers.values()).filter((_, i) => i > 0)];
-    lobby.style.display = "block";
-    lobby.textContent = "Players: " + Array.from(mpPlayers.values()).join(", ");
+    lobby.innerHTML = "";
+    Array.from(mpPlayers.values()).forEach((name, i) => {
+      const tile = document.createElement("div");
+      tile.style.cssText = "background:#ede6f7;color:#46178f;border-radius:9px;padding:12px 16px;font-weight:800;min-width:120px;flex:1;text-align:center;";
+      tile.textContent = (i === 0 ? "👑 " : "🎮 ") + name;
+      lobby.appendChild(tile);
+    });
+    document.getElementById("mp-room-code-display").textContent = mpRoomCode || "------";
   }
   function mpSetScore(id, name, points) {
     mpScores[id] = { id, name, points: Number(points) || 0 };
@@ -767,7 +792,8 @@
         mpPlayers = new Map(message.players || []);
         if (message.code) mpRoomCode = message.code;
         mpRenderLobby();
-        mpStatus("Connected to room " + mpRoomCode + ". Waiting for the host to start.");
+        showHubTab("lobby");
+        mpStatus("Connected! Waiting for the host to start.");
       } else if (message.type === "game-start") {
         mpStarted = true;
         mpGameOver = false;
@@ -803,7 +829,8 @@
     mpPeer = new Peer("kn-" + mpRoomCode.toLowerCase());
     mpPeer.on("open", () => {
       document.getElementById("mp-code").value = mpRoomCode;
-      mpStatus("Room " + mpRoomCode + " is ready for " + (activeQuiz.title || "your selected quiz") + ". Share the code and start when everyone has joined.");
+      showHubTab("lobby");
+      mpStatus("Quiz: " + (activeQuiz.title || "Selected quiz") + " — share the game PIN!");
       document.getElementById("mp-start").style.display = "block";
       mpRenderLobby();
     });
@@ -821,6 +848,7 @@
     mpHost = false; mpStarted = false; mpRoomCode = code;
     mpPendingName = mpName(); mpPlayerId = "";
     mpStatus("Connecting to room " + code + "...");
+    showHubTab("lobby");
     mpPeer = new Peer();
     mpPeer.on("open", () => {
       mpGuestConn = mpPeer.connect("kn-" + code.toLowerCase(), { reliable: true });
@@ -844,8 +872,12 @@
     mpStatus("Game started — room " + mpRoomCode);
   }
 
-  document.getElementById("mp-host").addEventListener("click", createMultiplayerRoom);
-  document.getElementById("mp-join").addEventListener("click", joinMultiplayerRoom);
+  document.getElementById("mp-join").addEventListener("click", () => {
+    const name = prompt("Choose your player name:", "Player");
+    if (name === null) return;
+    document.getElementById("mp-name").value = name.trim().slice(0,20) || "Player";
+    joinMultiplayerRoom();
+  });
   document.getElementById("mp-start").addEventListener("click", () => {
     if (!activeQuiz) {
       mpStatus("First click Play Quiz on the quiz you want to host, then press Start Multiplayer Quiz.");
@@ -929,7 +961,10 @@
           const qData = item.data || await (await fetch(item.file, { cache: "no-store" })).json();
           if (!qData.questions || !Array.isArray(qData.questions)) throw new Error("Invalid quiz");
           activeQuiz = qData;
-          mpStatus("Selected " + (qData.title || "quiz") + ". Creating your room...");
+          const name = prompt("Choose your player name:", "Host");
+          if (name === null) return;
+          document.getElementById("mp-name").value = name.trim().slice(0,20) || "Host";
+          mpStatus("Creating your game PIN...");
           await createMultiplayerRoom();
         } catch (e) {
           alert("Could not load quiz file: " + item.file);
@@ -989,6 +1024,7 @@
     document.getElementById("podium-screen").style.display = "none";
     document.getElementById("game-hud").style.display = "none";
     document.getElementById("hub-screen").style.display = "block";
+    showHubTab("home");
   }
 
   function startQuiz(quizData, fromMultiplayer = false) {
