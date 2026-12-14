@@ -791,6 +791,7 @@
     }
   }
   async function createMultiplayerRoom() {
+    if (!activeQuiz) return mpStatus("Select a quiz first using its Select for Room button.");
     if (!window.Peer) return mpStatus("PeerJS could not load. Check your connection and refresh.");
     if (mpPeer) mpPeer.destroy();
     mpHost = true; mpStarted = false; mpGameOver = false;
@@ -802,7 +803,7 @@
     mpPeer = new Peer("kn-" + mpRoomCode.toLowerCase());
     mpPeer.on("open", () => {
       document.getElementById("mp-code").value = mpRoomCode;
-      mpStatus("Room " + mpRoomCode + " is ready. Share the code, then choose a quiz below.");
+      mpStatus("Room " + mpRoomCode + " is ready for " + (activeQuiz.title || "your selected quiz") + ". Share the code and start when everyone has joined.");
       document.getElementById("mp-start").style.display = "block";
       mpRenderLobby();
     });
@@ -918,8 +919,22 @@
           <div class="quiz-card-title">${escapeHtml(item.title)}</div>
           <div class="quiz-card-desc">${escapeHtml(item.description || "")}</div>
         </div>
-        <button class="play-btn">Play Quiz</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="play-btn" style="flex:1;">Play Quiz</button>
+          <button class="hint-btn" style="flex:1;">Select for Room</button>
+        </div>
       `;
+      card.querySelector(".hint-btn").onclick = async () => {
+        try {
+          const qData = item.data || await (await fetch(item.file, { cache: "no-store" })).json();
+          if (!qData.questions || !Array.isArray(qData.questions)) throw new Error("Invalid quiz");
+          activeQuiz = qData;
+          mpStatus("Selected " + (qData.title || "quiz") + ". Creating your room...");
+          await createMultiplayerRoom();
+        } catch (e) {
+          alert("Could not load quiz file: " + item.file);
+        }
+      };
       card.querySelector(".play-btn").onclick = async () => {
         if (hasPreloadedData && item.data) {
           if (mpHost) { activeQuiz = item.data; mpStatus("Selected " + (item.data.title || "quiz") + ". Share room " + mpRoomCode + " and press Start Multiplayer Quiz."); document.getElementById("mp-start").style.display = "block"; }
@@ -962,13 +977,14 @@
 
   function returnToHub() {
     clearInterval(timer);
-    if (mpPeer) { mpPeer.destroy(); mpPeer = null; }
-    mpHost = false; mpStarted = false; mpGameOver = false;
-    mpConnections.clear(); mpPlayers.clear(); mpScores = {};
-    document.getElementById("mp-start").style.display = "none";
-    document.getElementById("mp-lobby").style.display = "none";
-    document.getElementById("mp-code").value = "";
-    mpStatus("Create a room or join a friend's room. The host chooses the quiz.");
+    // Keep the PeerJS room alive while navigating between the quiz and hub.
+    // It closes naturally when this page is refreshed or closed.
+    if (mpPeer) {
+      mpStarted = false;
+      mpGameOver = false;
+      document.getElementById("mp-start").style.display = mpHost && activeQuiz ? "block" : "none";
+      if (mpHost) mpStatus("Room " + mpRoomCode + " is still open. Choose a quiz or start the selected one when everyone is ready.");
+    }
     document.getElementById("quiz-container").style.display = "none";
     document.getElementById("podium-screen").style.display = "none";
     document.getElementById("game-hud").style.display = "none";
