@@ -962,6 +962,13 @@
 
   function returnToHub() {
     clearInterval(timer);
+    if (mpPeer) { mpPeer.destroy(); mpPeer = null; }
+    mpHost = false; mpStarted = false; mpGameOver = false;
+    mpConnections.clear(); mpPlayers.clear(); mpScores = {};
+    document.getElementById("mp-start").style.display = "none";
+    document.getElementById("mp-lobby").style.display = "none";
+    document.getElementById("mp-code").value = "";
+    mpStatus("Create a room or join a friend's room. The host chooses the quiz.");
     document.getElementById("quiz-container").style.display = "none";
     document.getElementById("podium-screen").style.display = "none";
     document.getElementById("game-hud").style.display = "none";
