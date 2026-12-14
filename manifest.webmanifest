@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Kahoot! In A Nutshell",
+  "short_name": "Quiz Hub",
+  "description": "Create, play and share quizzes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f2",
+  "theme_color": "#46178f",
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
