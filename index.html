@@ -1468,6 +1468,7 @@
     editorPanel.style.display = currentQuizUser ? "block" : "none";
     const signedIn = document.getElementById("quiz-signed-in-as");
     if (signedIn && currentQuizUser) signedIn.textContent = "Signed in as " + currentQuizUser.email;
+    if (currentQuizUser && !document.querySelector(".editor-question")) resetQuizBuilder();
     if (currentQuizUser) loadMyQuizzes();
   }
 
