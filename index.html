@@ -1483,7 +1483,7 @@
     button.disabled = true;
     try {
       const result = action === "signup"
-        ? await supabaseClient.auth.signUp({email:email,password:password})
+        ? await supabaseClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:"https://niklas-h1y.github.io/Kahoot-in-a-Nutshell/"}})
         : await supabaseClient.auth.signInWithPassword({email:email,password:password});
       if (result.error) throw result.error;
       if (action === "signup" && !result.data.session) {
