@@ -3,6 +3,10 @@
 <head><meta name="google-site-verification" content="GDveFFFLCwVbZsdfqXrcDT-w6jBfBpU20PW5GkbUr6k" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#46178f">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./app-icon.svg">
 <title>Kahoot! In A Nutshell — Quiz Hub</title>
 <style>
   * {
@@ -1709,6 +1713,15 @@
 
   initQuizBackend();
   initHub();
+</script>
+<script>
+  // Register the PWA service worker on the GitHub Pages project subpath.
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+        .catch(error => console.warn("PWA service worker registration failed:", error));
+    });
+  }
 </script>
 </body>
 </html>
