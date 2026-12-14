@@ -556,6 +556,8 @@
       <div style="font-weight:700; color:#555;" id="timer-text">20s</div>
     </div>
 
+    <div id="anticheat-status" role="status" style="display:none;margin:8px 0;padding:10px 14px;border-radius:10px;background:#fff0d6;color:#7a4300;font-weight:800;text-align:center;">⚠️ Anti-cheat (Simple): F12 detected. This activity has been flagged.</div>
+
     <div class="hint-box" id="hint-box"></div>
 
     <div class="timer-wrapper">
@@ -732,6 +734,27 @@
   let mpScores = {};
   let mpPlayerId = "solo";
   let mpPendingName = "";
+  // Anti-cheat level 1 (Simple): flag F12 while a quiz is active.
+  let antiCheatF12Flagged = false;
+  function flagF12Attempt() {
+    if (document.getElementById("quiz-container").style.display !== "block" || antiCheatF12Flagged) return;
+    antiCheatF12Flagged = true;
+    const notice = document.getElementById("anticheat-status");
+    notice.style.display = "block";
+    notice.textContent = "⚠️ Anti-cheat (Simple): F12 detected. This activity has been flagged.";
+    if (mpHost) {
+      mpScores.host = { ...(mpScores.host || {}), id:"host", name:mpPlayers.get("host") || "Host", flagged:true };
+      mpBroadcast({type:"anti-cheat", id:"host", flagged:true});
+    } else if (mpGuestConn) {
+      mpSend(mpGuestConn, {type:"anti-cheat", flagged:true});
+    }
+  }
+  document.addEventListener("keydown", event => {
+    if (event.key === "F12" || event.keyCode === 123) {
+      event.preventDefault();
+      flagF12Attempt();
+    }
+  }, true);
 
   function mpStatus(message) {
     const el = document.getElementById("mp-status");
@@ -780,6 +803,12 @@
         mpSend(conn, { type: "welcome", code: mpRoomCode, players: Array.from(mpPlayers.entries()) });
         mpBroadcast({ type: "roster", players: Array.from(mpPlayers.entries()) });
         mpBroadcast({ type: "scores", scores: Object.values(mpScores) });
+      } else if (message.type === "anti-cheat" && mpStarted) {
+        const player = mpPlayers.get(conn.peer);
+        if (player) {
+          mpScores[conn.peer] = { ...(mpScores[conn.peer] || {}), id:conn.peer, name:player, flagged:true };
+          mpBroadcast({type:"anti-cheat", id:conn.peer, flagged:true});
+        }
       } else if (message.type === "score" && mpStarted && !mpGameOver) {
         const player = mpPlayers.get(conn.peer);
         if (player) {
@@ -800,6 +829,11 @@
         mpScores = Object.fromEntries((message.players || []).map(p => [p.id, p]));
         startQuiz(message.quiz, true);
         mpStatus("Multiplayer game in progress — room " + mpRoomCode);
+      } else if (message.type === "anti-cheat") {
+        if (message.id === mpPlayerId) {
+          const notice = document.getElementById("anticheat-status");
+          if (notice) { notice.style.display = "block"; notice.textContent = "⚠️ Anti-cheat (Simple): F12 activity flagged."; }
+        }
       } else if (message.type === "scores") {
         mpScores = Object.fromEntries((message.scores || []).map(p => [p.id, p]));
         if (document.getElementById("score-display")) {
@@ -1035,6 +1069,9 @@
     streak = 0;
     correctCount = 0;
     history = [];
+    antiCheatF12Flagged = false;
+    const antiCheatNotice = document.getElementById("anticheat-status");
+    if (antiCheatNotice) antiCheatNotice.style.display = "none";
     if (!fromMultiplayer && !mpHost && !mpGuestConn) { mpStarted = false; mpGameOver = false; }
     if (mpStarted && mpHost) mpLastQuestionStart = Date.now();
 
