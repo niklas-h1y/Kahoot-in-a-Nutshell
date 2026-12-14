@@ -1145,7 +1145,7 @@
     if (antiCheatNotice) antiCheatNotice.style.display = "none";
     if (!fromMultiplayer && !mpHost && !mpGuestConn) { mpStarted = false; mpGameOver = false; }
     document.querySelector(".restart-btn").style.display = "inline-block";
-    mpQuestionDeadline = 0;
+    if (!mpStarted) mpQuestionDeadline = 0;
     if (mpStarted && mpHost) mpLastQuestionStart = Date.now();
 
     document.getElementById("hub-screen").style.display = "none";
