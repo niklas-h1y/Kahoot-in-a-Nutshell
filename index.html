@@ -508,6 +508,17 @@
   </div>
 </header>
 
+
+<div id="creator-name-modal" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(20,10,35,.78);align-items:center;justify-content:center;padding:20px;">
+<section style="background:#fff;border-radius:16px;padding:28px;width:min(460px,100%);box-shadow:0 12px 40px rgba(0,0,0,.3);">
+<h2 style="color:#46178f;margin-bottom:10px;">Choose your creator username</h2>
+<p style="color:#555;line-height:1.5;margin-bottom:16px;">This is the unique name shown next to quizzes you create. You can only choose it once, so pick carefully.</p>
+<label for="creator-username-input" style="display:block;font-weight:800;margin-bottom:6px;">Creator username</label>
+<input id="creator-username-input" maxlength="20" autocomplete="nickname" placeholder="e.g. quizmaster123" style="width:100%;padding:13px;border:2px solid #d8cde8;border-radius:8px;font-size:1rem;">
+<p style="font-size:.85rem;color:#666;margin-top:7px;">3–20 characters. Letters, numbers, - and _ only.</p>
+<button id="creator-username-save" class="next-btn" style="width:100%;margin-top:16px;">Save username</button>
+<p id="creator-username-message" role="status" style="color:#b00020;margin-top:12px;font-weight:700;"></p>
+</section></div>
 <main>
   <!-- Quiz Selection Screen -->
   <div id="hub-screen">
@@ -565,6 +576,14 @@
             <p id="quiz-signed-in-as" style="color:#26890c;font-weight:800;"></p>
             <button class="hint-btn" id="quiz-sign-out">Sign out</button>
           </div>
+
+<section id="creator-admin-panel" style="display:none;background:#fff8dc;border:2px solid #e8d28a;border-radius:12px;padding:18px;margin:18px 0;">
+<h3 style="color:#7a5700;margin-bottom:8px;">🛡️ Creator Admin</h3>
+<p style="color:#665322;margin-bottom:14px;">Review submitted community quizzes and manage creator accounts.</p>
+<h4 style="color:#46178f;margin:14px 0 8px;">Quizzes awaiting approval</h4><div id="admin-pending-quizzes">Loading submissions...</div>
+<h4 style="color:#46178f;margin:18px 0 8px;">Creator accounts</h4><div id="admin-creators-list">Loading creators...</div>
+<p id="admin-action-message" role="status" style="margin-top:12px;font-weight:700;color:#46178f;"></p>
+</section>
           <section style="background:#f7f3fc;border:1px solid #e3d9f0;border-radius:12px;padding:18px;margin-bottom:20px;">
             <h3 style="color:#46178f;margin-bottom:8px;">Account settings</h3>
             <p style="color:#555;margin-bottom:12px;">Change the password connected to your email address.</p>
@@ -1493,6 +1512,8 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZHlyclqI4p59vk4SsttUrA_Kt8ZsE-R";
   const supabaseClient = window.supabase && window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   let currentQuizUser = null;
+  let currentCreatorProfile = null;
+  let currentUserIsAdmin = false;
   let editingQuizId = null;
   let questionEditorCounter = 0;
 
@@ -1505,9 +1526,12 @@
     const result = await supabaseClient.auth.getSession();
     currentQuizUser = result.data.session ? result.data.session.user : null;
     updateQuizAccountUI();
+    await refreshCreatorAccount();
     supabaseClient.auth.onAuthStateChange((event, session) => {
       currentQuizUser = session ? session.user : null;
+      currentCreatorProfile = null; currentUserIsAdmin = false;
       updateQuizAccountUI();
+      if (currentQuizUser) refreshCreatorAccount();
       if (event === "PASSWORD_RECOVERY") {
         document.getElementById("password-recovery-panel").style.display = "block";
         document.getElementById("recovery-password-message").textContent = "Enter and confirm your new password.";
@@ -1527,9 +1551,101 @@
     authPanel.style.display = currentQuizUser ? "none" : "block";
     editorPanel.style.display = currentQuizUser ? "block" : "none";
     const signedIn = document.getElementById("quiz-signed-in-as");
-    if (signedIn && currentQuizUser) signedIn.textContent = "Signed in as " + currentQuizUser.email;
+    if (signedIn && currentQuizUser) signedIn.textContent = "Signed in";
     if (currentQuizUser && !document.querySelector(".editor-question")) resetQuizBuilder();
-    if (currentQuizUser) loadMyQuizzes();
+    if (!currentQuizUser) { document.getElementById("creator-name-modal").style.display="none"; document.getElementById("creator-admin-panel").style.display="none"; }
+  }
+
+  async function refreshCreatorAccount() {
+    if (!currentQuizUser || !supabaseClient) return;
+    const modal=document.getElementById("creator-name-modal");
+    const {data:profile,error}=await supabaseClient.from("creator_profiles").select("user_id,username,is_banned,banned_reason").eq("user_id",currentQuizUser.id).maybeSingle();
+    if(error){document.getElementById("quiz-auth-message").textContent="Could not load creator profile: "+error.message;return;}
+    currentCreatorProfile=profile;
+    if(!profile){modal.style.display="flex";document.getElementById("creator-username-input").focus();return;}
+    modal.style.display="none";
+    const adminResult=await supabaseClient.rpc("is_current_user_admin");
+    currentUserIsAdmin=!adminResult.error && adminResult.data===true;
+    const signedIn=document.getElementById("quiz-signed-in-as");
+    if(signedIn)signedIn.textContent="Creator: "+profile.username+(currentUserIsAdmin?" · Admin":"");
+    document.getElementById("creator-admin-panel").style.display=currentUserIsAdmin?"block":"none";
+    if(profile.is_banned)document.getElementById("builder-message").textContent="Your creator account is banned. You can no longer submit or edit quizzes."+(profile.banned_reason?" Reason: "+profile.banned_reason:"");
+    if(currentUserIsAdmin)loadAdminPanel();
+    loadMyQuizzes();loadCommunityQuizzes();
+  }
+
+  async function saveCreatorUsername() {
+    const input=document.getElementById("creator-username-input"), message=document.getElementById("creator-username-message"), button=document.getElementById("creator-username-save");
+    button.disabled=true;message.textContent="Checking username...";
+    try {
+      const {data,error}=await supabaseClient.rpc("claim_creator_username",{p_username:input.value.trim()});
+      if(error)throw error;
+      currentCreatorProfile={user_id:currentQuizUser.id,username:data.username,is_banned:false};
+      currentUserIsAdmin=data.is_admin===true;
+      document.getElementById("creator-name-modal").style.display="none";input.value="";
+      await refreshCreatorAccount();
+    } catch(error){message.textContent=error.message||"Could not save this username.";}
+    finally{button.disabled=false;}
+  }
+
+  async function loadAdminPanel() {
+    if(!currentUserIsAdmin)return;
+    const pending=document.getElementById("admin-pending-quizzes"), creators=document.getElementById("admin-creators-list");
+    const [qr,pr]=await Promise.all([
+      supabaseClient.from("quizzes").select("id,title,description,owner_id,quiz_questions(position,question)").eq("status","published").eq("moderation_status","pending").order("created_at",{ascending:true}),
+      supabaseClient.from("creator_profiles").select("user_id,username,is_banned,banned_reason").order("created_at",{ascending:true})
+    ]);
+    if(qr.error)pending.textContent="Could not load submissions: "+qr.error.message;
+    else {
+      pending.innerHTML="";const map=new Map((pr.data||[]).map(p=>[p.user_id,p]));
+      if(!qr.data.length)pending.textContent="No quizzes are waiting for review.";
+      qr.data.forEach(q=>{
+        const card=document.createElement("article");card.style.cssText="background:#fff;border:1px solid #e8d28a;border-radius:9px;padding:13px;margin:9px 0;";
+        const h=document.createElement("strong"),d=document.createElement("p"),qs=document.createElement("p"),actions=document.createElement("div");
+        h.textContent=q.title+" · by "+((map.get(q.owner_id)||{}).username||"Unknown creator");
+        d.textContent=q.description||"No description";d.style.cssText="color:#555;margin:6px 0;";
+        qs.textContent=(q.quiz_questions||[]).sort((x,y)=>x.position-y.position).map((x,i)=>(i+1)+". "+x.question).join(" | ");
+        actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
+        const approve=document.createElement("button");approve.className="play-btn";approve.style.width="auto";approve.textContent="✓ Approve";approve.onclick=()=>moderateCommunityQuiz(q.id,"approved");
+        const reject=document.createElement("button");reject.className="hint-btn";reject.textContent="✕ Reject";reject.onclick=()=>moderateCommunityQuiz(q.id,"rejected");
+        const ban=document.createElement("button");ban.className="hint-btn";ban.textContent="Ban creator";ban.onclick=()=>banCreator(q.owner_id,h.textContent);
+        actions.append(approve,reject,ban);card.append(h,d,qs,actions);pending.appendChild(card);
+      });
+    }
+    if(pr.error)creators.textContent="Could not load creators: "+pr.error.message;
+    else {
+      creators.innerHTML="";
+      (pr.data||[]).forEach(p=>{
+        const row=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");
+        row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee;flex-wrap:wrap;";
+        label.textContent=p.username+(p.is_banned?" · BANNED":"");
+        button.className="hint-btn";button.textContent=p.is_banned?"Unban":"Ban";button.disabled=p.user_id===currentQuizUser.id;
+        button.onclick=()=>setCreatorBan(p.user_id,!p.is_banned,p.username,"");
+        row.append(label,button);creators.appendChild(row);
+      });
+    }
+  }
+
+  async function moderateCommunityQuiz(id,decision) {
+    const note=decision==="rejected"?prompt("Why is this quiz being rejected?")||"":"";
+    if(decision==="rejected"&&!note.trim())return;
+    const {error}=await supabaseClient.rpc("admin_set_quiz_review",{p_quiz_id:id,p_decision:decision,p_note:note});
+    const message=document.getElementById("admin-action-message");
+    if(error){message.textContent=error.message;return;}
+    message.textContent=decision==="approved"?"Quiz approved and now visible to everyone.":"Quiz rejected.";
+    await loadAdminPanel();await loadCommunityQuizzes();
+  }
+  async function banCreator(id,username) {
+    const reason=prompt("Reason for banning "+username+":");
+    if(reason===null||!reason.trim())return;
+    await setCreatorBan(id,true,username,reason);
+  }
+  async function setCreatorBan(id,banned,username,reason) {
+    if(!banned&&!confirm("Unban "+username+"?"))return;
+    const {error}=await supabaseClient.rpc("admin_set_creator_ban",{p_creator_id:id,p_banned:banned,p_reason:reason||""});
+    const message=document.getElementById("admin-action-message");
+    if(error){message.textContent=error.message;return;}
+    message.textContent=username+(banned?" has been banned.":" has been unbanned.");await loadAdminPanel();
   }
 
   async function quizAuth(action) {
