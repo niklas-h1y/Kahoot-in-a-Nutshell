@@ -1882,12 +1882,22 @@
     if (!result.data || !result.data.length) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>No community quizzes published yet. Be the first to create one!</p>"; return; }
     const ownerProfiles=await supabaseClient.from("creator_profiles").select("user_id,username");
     const creatorNames=new Map((ownerProfiles.data||[]).map(p=>[p.user_id,p.username]));
+    const creatorIds=[...new Set(result.data.map(row=>row.owner_id).filter(Boolean))];
+    const adminChecks=await Promise.all(creatorIds.map(async userId=>{
+      const check=await supabaseClient.rpc("is_creator_admin",{p_user_id:userId});
+      return [userId,!check.error && check.data===true];
+    }));
+    const creatorAdmins=new Map(adminChecks);
     result.data.forEach(row => {
       const questions=(row.quiz_questions || []).sort((a,b)=>a.position-b.position).map(q=>({topic:q.topic,question:q.question,hint:q.hint,options:q.options}));
       const quizData={title:row.title,description:row.description,difficulty:row.difficulty,timerSeconds:row.timer_seconds,questions:questions};
       const card=document.createElement("div"); card.className="quiz-card";
       const meta=document.createElement("div"); meta.className="quiz-meta";
-      const badge=document.createElement("span"); badge.className="diff-pill"; badge.textContent="By "+(creatorNames.get(row.owner_id)||"Community creator");
+      const badge=document.createElement("span"); badge.className="diff-pill"; badge.style.display="inline-flex"; badge.style.alignItems="center"; badge.style.gap="6px";
+      const creatorName=document.createElement("span"); creatorName.textContent="By "+(creatorNames.get(row.owner_id)||"Community creator"); badge.appendChild(creatorName);
+      if(creatorAdmins.get(row.owner_id)){
+        const star=document.createElement("span"); star.textContent="✪"; star.title="Administrator"; star.setAttribute("aria-label","Administrator"); star.style.cssText="color:#168a2e;font-size:1.12rem;line-height:1;font-weight:900;text-shadow:0 0 1px rgba(0,0,0,.15);"; badge.appendChild(star);
+      }
       const count=document.createElement("span"); count.className="q-count-pill"; count.textContent=questions.length+" Questions";
       meta.append(badge,count);
       const title=document.createElement("div"); title.className="quiz-card-title"; title.textContent=row.title;
