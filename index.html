@@ -514,8 +514,8 @@
 <h2 style="color:#46178f;margin-bottom:10px;">Choose your creator username</h2>
 <p style="color:#555;line-height:1.5;margin-bottom:16px;">This is the unique name shown next to quizzes you create. You can only choose it once, so pick carefully.</p>
 <label for="creator-username-input" style="display:block;font-weight:800;margin-bottom:6px;">Creator username</label>
-<input id="creator-username-input" maxlength="20" autocomplete="nickname" placeholder="e.g. quizmaster123" style="width:100%;padding:13px;border:2px solid #d8cde8;border-radius:8px;font-size:1rem;">
-<p style="font-size:.85rem;color:#666;margin-top:7px;">3–20 characters. Letters, numbers, - and _ only.</p>
+<input id="creator-username-input" maxlength="20" minlength="3" pattern="[A-Za-z0-9_-]{3,20}" autocomplete="nickname" placeholder="e.g. quizmaster123" style="width:100%;padding:13px;border:2px solid #d8cde8;border-radius:8px;font-size:1rem;">
+<p style="font-size:.85rem;color:#666;margin-top:7px;">3–20 characters. Only A–Z, a–z, 0–9, _ and - are allowed.</p>
 <button id="creator-username-save" class="next-btn" style="width:100%;margin-top:16px;">Save username</button>
 <p id="creator-username-message" role="status" style="color:#b00020;margin-top:12px;font-weight:700;"></p>
 </section></div>
@@ -539,6 +539,7 @@
       <div id="hub-choice" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:26px auto;max-width:680px;">
         <button class="next-btn" onclick="showHubTab('quizzes')" style="min-width:220px;min-height:110px;font-size:1.35rem;">🎮 Quizzes</button>
         <button class="hint-btn" onclick="showHubTab('join')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">🔑 Join Room</button>
+        <button class="hint-btn" onclick="showHubTab('feedback')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">💬 Feedback</button>
         <button class="next-btn" onclick="showHubTab('create')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#26890c;box-shadow:0 4px 0 #185a07;">✏️ Create Quiz</button>
         <button id="creator-admin-shortcut" class="hint-btn" onclick="showHubTab('create');document.getElementById('creator-admin-panel').scrollIntoView({behavior:'smooth',block:'center'});" style="display:none;min-width:220px;min-height:110px;font-size:1.25rem;">🛡️ Admin</button>
       </div>
@@ -547,6 +548,17 @@
         <input id="mp-code" maxlength="6" placeholder="ENTER ROOM CODE" aria-label="Room code" style="padding:14px;border:2px solid #ddd;border-radius:8px;width:min(260px,100%);text-align:center;font-size:1.2rem;letter-spacing:4px;text-transform:uppercase;">
         <div style="margin-top:14px;"><button class="next-btn" id="mp-join">Join Room</button></div>
         <button class="hint-btn" onclick="showHubTab('home')" style="margin-top:14px;">Back</button>
+      </div>
+      <div id="feedback-view" style="display:none;max-width:620px;margin:24px auto;background:#fff;border-radius:14px;padding:26px;box-shadow:0 4px 12px rgba(0,0,0,.08);">
+        <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:18px;">← Back</button>
+        <h2 style="color:#46178f;margin-bottom:8px;">💬 Send feedback</h2>
+        <p style="color:#666;line-height:1.5;margin-bottom:18px;">Found a bug, have an idea, or want to tell us something? Send it here.</p>
+        <label for="feedback-category" style="display:block;font-weight:800;margin:10px 0 6px;">Feedback type</label>
+        <select id="feedback-category" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;"><option>General</option><option>Bug report</option><option>Feature idea</option><option>Quiz content</option><option>Other</option></select>
+        <label for="feedback-message" style="display:block;font-weight:800;margin:14px 0 6px;">Your message</label>
+        <textarea id="feedback-message" maxlength="3000" rows="6" placeholder="Tell us what you think (5–3000 characters)..." style="width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;resize:vertical;"></textarea>
+        <button id="feedback-submit" class="next-btn" style="width:100%;margin-top:14px;">Send feedback</button>
+        <p id="feedback-status" role="status" aria-live="polite" style="margin-top:12px;color:#46178f;font-weight:700;"></p>
       </div>
       <div id="quiz-tab-view" style="display:none;">
         <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:16px;">← Back</button>
@@ -583,6 +595,7 @@
 <p style="color:#665322;margin-bottom:14px;">Review submitted community quizzes and manage creator accounts.</p>
 <h4 style="color:#46178f;margin:14px 0 8px;">Quizzes awaiting approval</h4><div id="admin-pending-quizzes">Loading submissions...</div>
 <h4 style="color:#46178f;margin:18px 0 8px;">Creator accounts</h4><div id="admin-creators-list">Loading creators...</div>
+<h4 style="color:#46178f;margin:18px 0 8px;">💬 Feedback inbox</h4><div id="admin-feedback-list">Loading feedback...</div>
 <p id="admin-action-message" role="status" style="margin-top:12px;font-weight:700;color:#46178f;"></p>
 </section>
           <section style="background:#f7f3fc;border:1px solid #e3d9f0;border-radius:12px;padding:18px;margin-bottom:20px;">
@@ -867,8 +880,19 @@
     const el = document.getElementById("mp-status");
     if (el) el.textContent = message;
   }
+  function isValidDisplayName(name) { return /^[A-Za-z0-9_-]{1,20}$/.test(String(name || "")); }
+  function askValidPlayerName(defaultName) {
+    while (true) {
+      const value = prompt("Choose your player name (letters, numbers, _ and - only):", defaultName || "Player");
+      if (value === null) return null;
+      const name = value.trim();
+      if (isValidDisplayName(name)) return name;
+      alert("Invalid name. Use only A–Z, a–z, 0–9, _ and -. Maximum 20 characters.");
+    }
+  }
   function mpName() {
-    return (document.getElementById("mp-name").value || "Player").trim().slice(0, 20) || "Player";
+    const value = (document.getElementById("mp-name").value || "Player").trim();
+    return isValidDisplayName(value) ? value : "Player";
   }
   function mpSend(conn, message) {
     if (conn && conn.open) conn.send(message);
@@ -882,6 +906,7 @@
     document.getElementById("quiz-tab-view").style.display = tab === "quizzes" ? "block" : "none";
     document.getElementById("mp-room-view").style.display = tab === "lobby" ? "block" : "none";
     document.getElementById("create-quiz-view").style.display = tab === "create" ? "block" : "none";
+    document.getElementById("feedback-view").style.display = tab === "feedback" ? "block" : "none";
     document.querySelector(".hub-header").style.display = tab === "home" ? "block" : "none";
   }
   function mpRenderLobby() {
@@ -906,7 +931,9 @@
       if (message.type === "join") {
         const id = conn.peer;
         mpConnections.set(id, conn);
-        mpPlayers.set(id, String(message.name || "Player").slice(0, 20));
+        const incomingName=String(message.name || "Player").trim();
+        if(!isValidDisplayName(incomingName)){try{conn.close();}catch(e){}return;}
+        mpPlayers.set(id, incomingName);
         mpScores[id] = { id, name: mpPlayers.get(id), points: 0 };
         mpSend(conn, { type: "welcome", code: mpRoomCode, players: Array.from(mpPlayers.entries()) });
         mpBroadcast({ type: "roster", players: Array.from(mpPlayers.entries()) });
@@ -1023,9 +1050,9 @@
   }
 
   document.getElementById("mp-join").addEventListener("click", () => {
-    const name = prompt("Choose your player name:", "Player");
+    const name = askValidPlayerName("Player");
     if (name === null) return;
-    document.getElementById("mp-name").value = name.trim().slice(0,20) || "Player";
+    document.getElementById("mp-name").value = name;
     joinMultiplayerRoom();
   });
   document.getElementById("mp-start").addEventListener("click", () => {
@@ -1578,9 +1605,14 @@
 
   async function saveCreatorUsername() {
     const input=document.getElementById("creator-username-input"), message=document.getElementById("creator-username-message"), button=document.getElementById("creator-username-save");
+    const username=input.value.trim();
+    if(!/^[A-Za-z0-9_-]{3,20}$/.test(username)){
+      message.textContent="Invalid username. Use only A–Z, a–z, 0–9, _ and - (3–20 characters).";
+      input.focus();return;
+    }
     button.disabled=true;message.textContent="Checking username...";
     try {
-      const {data,error}=await supabaseClient.rpc("claim_creator_username",{p_username:input.value.trim()});
+      const {data,error}=await supabaseClient.rpc("claim_creator_username",{p_username:username});
       if(error)throw error;
       currentCreatorProfile={user_id:currentQuizUser.id,username:data.username,is_banned:false};
       currentUserIsAdmin=data.is_admin===true;
@@ -1612,6 +1644,22 @@
         const reject=document.createElement("button");reject.className="hint-btn";reject.textContent="✕ Reject";reject.onclick=()=>moderateCommunityQuiz(q.id,"rejected");
         const ban=document.createElement("button");ban.className="hint-btn";ban.textContent="Ban creator";ban.onclick=()=>banCreator(q.owner_id,h.textContent);
         actions.append(approve,reject,ban);card.append(h,d,qs,actions);pending.appendChild(card);
+      });
+    }
+    const feedbackList=document.getElementById("admin-feedback-list");
+    const feedbackResult=await supabaseClient.from("feedback_submissions").select("id,username,category,message,created_at").order("created_at",{ascending:false}).limit(50);
+    if(feedbackResult.error)feedbackList.textContent="Could not load feedback: "+feedbackResult.error.message;
+    else {
+      feedbackList.innerHTML="";
+      if(!feedbackResult.data.length)feedbackList.textContent="No feedback received yet.";
+      feedbackResult.data.forEach(item=>{
+        const card=document.createElement("article");
+        card.style.cssText="background:#fff;border:1px solid #e8d28a;border-radius:9px;padding:12px;margin:8px 0;";
+        const heading=document.createElement("strong"),body=document.createElement("p"),meta=document.createElement("small");
+        heading.textContent=(item.category||"General")+" · "+(item.username||"Guest");
+        body.textContent=item.message;body.style.cssText="white-space:pre-wrap;margin:7px 0;color:#333;";
+        meta.textContent=new Date(item.created_at).toLocaleString();
+        card.append(heading,body,meta);feedbackList.appendChild(card);
       });
     }
     if(pr.error)creators.textContent="Could not load creators: "+pr.error.message;
@@ -1848,11 +1896,25 @@
       const play=document.createElement("button"); play.className="play-btn"; play.style.flex="1"; play.textContent="Play Quiz";
       play.onclick=()=>{ if(mpHost){activeQuiz=quizData;mpStatus("Selected "+quizData.title+". Share room "+mpRoomCode+" and press Start Game.");document.getElementById("mp-start").style.display="block";} else if(mpGuestConn){mpStatus("The host chooses and starts the quiz.");} else startQuiz(quizData); };
       const room=document.createElement("button"); room.className="hint-btn"; room.style.flex="1"; room.textContent="Select for Room";
-      room.onclick=async()=>{const name=prompt("Choose your player name:","Host");if(name===null)return;document.getElementById("mp-name").value=name.trim().slice(0,20)||"Host";activeQuiz=quizData;await createMultiplayerRoom();};
+      room.onclick=async()=>{const name=askValidPlayerName("Host");if(name===null)return;document.getElementById("mp-name").value=name;activeQuiz=quizData;await createMultiplayerRoom();};
       actions.append(play,room); card.append(meta,title,desc,actions); grid.appendChild(card);
     });
   }
 
+  document.getElementById("feedback-submit").addEventListener("click",async()=>{
+    const field=document.getElementById("feedback-message"),status=document.getElementById("feedback-status"),message=field.value.trim();
+    if(message.length<5){status.textContent="Please write at least 5 characters.";field.focus();return;}
+    if(message.length>3000){status.textContent="Please keep feedback under 3000 characters.";return;}
+    const button=document.getElementById("feedback-submit");button.disabled=true;status.textContent="Sending...";
+    try{
+      const payload={category:document.getElementById("feedback-category").value,message:message,user_id:currentQuizUser?currentQuizUser.id:null,username:currentCreatorProfile?currentCreatorProfile.username:null};
+      const {error}=await supabaseClient.from("feedback_submissions").insert(payload);
+      if(error)throw error;
+      field.value="";status.textContent="Thanks! Your feedback has been sent.";
+      if(currentUserIsAdmin)await loadAdminPanel();
+    }catch(error){status.textContent=error.message||"Could not send feedback. Please try again.";}
+    finally{button.disabled=false;}
+  });
   document.getElementById("creator-username-save").addEventListener("click",saveCreatorUsername);
   document.getElementById("creator-username-input").addEventListener("keydown",e=>{if(e.key==="Enter")saveCreatorUsername();});
   document.getElementById("quiz-sign-in").addEventListener("click",()=>quizAuth("signin"));
