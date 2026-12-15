@@ -541,7 +541,7 @@
         <button class="hint-btn" onclick="showHubTab('join')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">🔑 Join Room</button>
         <button class="hint-btn" onclick="showHubTab('feedback')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">💬 Feedback</button>
         <button class="next-btn" onclick="showHubTab('create')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#26890c;box-shadow:0 4px 0 #185a07;">✏️ Create Quiz</button>
-        <button id="creator-admin-shortcut" class="hint-btn" onclick="showHubTab('create');document.getElementById('creator-admin-panel').scrollIntoView({behavior:'smooth',block:'center'});" style="display:none;min-width:220px;min-height:110px;font-size:1.25rem;">🛡️ Admin</button>
+        <button id="creator-admin-shortcut" class="hint-btn" onclick="showHubTab('admin');" style="display:none;min-width:220px;min-height:110px;font-size:1.25rem;">🛡️ Admin</button>
       </div>
       <div id="join-room-view" style="display:none;text-align:center;background:#fff;border-radius:14px;padding:28px;max-width:520px;margin:24px auto;box-shadow:0 4px 12px rgba(0,0,0,.08);">
         <h2 style="color:#46178f;margin-bottom:14px;">Join a game</h2>
@@ -590,14 +590,7 @@
             <button class="hint-btn" id="quiz-sign-out">Sign out</button>
           </div>
 
-<section id="creator-admin-panel" style="display:none;background:#fff8dc;border:2px solid #e8d28a;border-radius:12px;padding:18px;margin:18px 0;">
-<h3 style="color:#7a5700;margin-bottom:8px;">🛡️ Creator Admin</h3>
-<p style="color:#665322;margin-bottom:14px;">Review submitted community quizzes and manage creator accounts.</p>
-<h4 style="color:#46178f;margin:14px 0 8px;">Quizzes awaiting approval</h4><div id="admin-pending-quizzes">Loading submissions...</div>
-<h4 style="color:#46178f;margin:18px 0 8px;">Creator accounts</h4><div id="admin-creators-list">Loading creators...</div>
-<h4 style="color:#46178f;margin:18px 0 8px;">💬 Feedback inbox</h4><div id="admin-feedback-list">Loading feedback...</div>
-<p id="admin-action-message" role="status" style="margin-top:12px;font-weight:700;color:#46178f;"></p>
-</section>
+
           <section style="background:#f7f3fc;border:1px solid #e3d9f0;border-radius:12px;padding:18px;margin-bottom:20px;">
             <h3 style="color:#46178f;margin-bottom:8px;">Account settings</h3>
             <p style="color:#555;margin-bottom:12px;">Change the password connected to your email address.</p>
@@ -642,6 +635,17 @@
           <h3 style="color:#46178f;margin-bottom:12px;">My quizzes</h3>
           <div id="my-quizzes-list"><p style="color:#666;">Loading your quizzes...</p></div>
         </div>
+      </div>
+      <div id="admin-view" style="display:none;max-width:900px;width:100%;margin:20px auto;">
+        <button class="hint-btn" onclick="showHubTab('home')" style="margin-bottom:16px;">← Back</button>
+        <section id="creator-admin-panel" style="display:none;background:#fff8dc;border:2px solid #e8d28a;border-radius:12px;padding:18px;margin:18px 0;">
+<h3 style="color:#7a5700;margin-bottom:8px;">🛡️ Creator Admin</h3>
+<p style="color:#665322;margin-bottom:14px;">Review submitted community quizzes and manage creator accounts.</p>
+<h4 style="color:#46178f;margin:14px 0 8px;">Quizzes awaiting approval</h4><div id="admin-pending-quizzes">Loading submissions...</div>
+<h4 style="color:#46178f;margin:18px 0 8px;">Creator accounts</h4><div id="admin-creators-list">Loading creators...</div>
+<h4 style="color:#46178f;margin:18px 0 8px;">💬 Feedback inbox</h4><div id="admin-feedback-list">Loading feedback...</div>
+<p id="admin-action-message" role="status" style="margin-top:12px;font-weight:700;color:#46178f;"></p>
+</section>
       </div>
 
       <input id="mp-name" type="hidden" value="Player"><div id="mp-room-view" style="display:none;text-align:center;background:#46178f;color:white;border-radius:16px;padding:28px 20px;max-width:700px;margin:24px auto;box-shadow:0 8px 24px rgba(0,0,0,.18);">
@@ -907,7 +911,9 @@
     document.getElementById("mp-room-view").style.display = tab === "lobby" ? "block" : "none";
     document.getElementById("create-quiz-view").style.display = tab === "create" ? "block" : "none";
     document.getElementById("feedback-view").style.display = tab === "feedback" ? "block" : "none";
+    document.getElementById("admin-view").style.display = tab === "admin" && currentUserIsAdmin ? "block" : "none";
     document.querySelector(".hub-header").style.display = tab === "home" ? "block" : "none";
+    if (tab === "admin" && currentUserIsAdmin) loadAdminPanel();
   }
   function mpRenderLobby() {
     const lobby = document.getElementById("mp-lobby");
@@ -1629,9 +1635,15 @@
       supabaseClient.from("quizzes").select("id,title,description,owner_id,quiz_questions(position,question)").eq("status","published").eq("moderation_status","pending").order("created_at",{ascending:true}),
       supabaseClient.from("creator_profiles").select("user_id,username,is_banned,banned_reason").order("created_at",{ascending:true})
     ]);
+    const creatorRows=pr.data||[];
+    const adminChecks=await Promise.all(creatorRows.map(async p=>{
+      const check=await supabaseClient.rpc("is_creator_admin",{p_user_id:p.user_id});
+      return [p.user_id,!check.error && check.data===true];
+    }));
+    const adminIds=new Set(adminChecks.filter(x=>x[1]).map(x=>x[0]));
     if(qr.error)pending.textContent="Could not load submissions: "+qr.error.message;
     else {
-      pending.innerHTML="";const map=new Map((pr.data||[]).map(p=>[p.user_id,p]));
+      pending.innerHTML="";const map=new Map(creatorRows.map(p=>[p.user_id,p]));
       if(!qr.data.length)pending.textContent="No quizzes are waiting for review.";
       qr.data.forEach(q=>{
         const card=document.createElement("article");card.style.cssText="background:#fff;border:1px solid #e8d28a;border-radius:9px;padding:13px;margin:9px 0;";
@@ -1642,8 +1654,9 @@
         actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;";
         const approve=document.createElement("button");approve.className="play-btn";approve.style.width="auto";approve.textContent="✓ Approve";approve.onclick=()=>moderateCommunityQuiz(q.id,"approved");
         const reject=document.createElement("button");reject.className="hint-btn";reject.textContent="✕ Reject";reject.onclick=()=>moderateCommunityQuiz(q.id,"rejected");
-        const ban=document.createElement("button");ban.className="hint-btn";ban.textContent="Ban creator";ban.onclick=()=>banCreator(q.owner_id,h.textContent);
-        actions.append(approve,reject,ban);card.append(h,d,qs,actions);pending.appendChild(card);
+        actions.append(approve,reject);
+        if(!adminIds.has(q.owner_id)){const ban=document.createElement("button");ban.className="hint-btn";ban.textContent="Ban creator";ban.onclick=()=>banCreator(q.owner_id,h.textContent);actions.appendChild(ban);}
+        card.append(h,d,qs,actions);pending.appendChild(card);
       });
     }
     const feedbackList=document.getElementById("admin-feedback-list");
@@ -1665,7 +1678,9 @@
     if(pr.error)creators.textContent="Could not load creators: "+pr.error.message;
     else {
       creators.innerHTML="";
-      (pr.data||[]).forEach(p=>{
+      const banEligibleCreators=creatorRows.filter(p=>!adminIds.has(p.user_id));
+      if(!banEligibleCreators.length)creators.textContent="No non-admin creator accounts to show.";
+      banEligibleCreators.forEach(p=>{
         const row=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");
         row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #eee;flex-wrap:wrap;";
         label.textContent=p.username+(p.is_banned?" · BANNED":"");
