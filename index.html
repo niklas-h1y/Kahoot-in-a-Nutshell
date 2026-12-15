@@ -540,6 +540,7 @@
         <button class="next-btn" onclick="showHubTab('quizzes')" style="min-width:220px;min-height:110px;font-size:1.35rem;">🎮 Quizzes</button>
         <button class="hint-btn" onclick="showHubTab('join')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#fff;">🔑 Join Room</button>
         <button class="next-btn" onclick="showHubTab('create')" style="min-width:220px;min-height:110px;font-size:1.35rem;background:#26890c;box-shadow:0 4px 0 #185a07;">✏️ Create Quiz</button>
+        <button id="creator-admin-shortcut" class="hint-btn" onclick="showHubTab('create');document.getElementById('creator-admin-panel').scrollIntoView({behavior:'smooth',block:'center'});" style="display:none;min-width:220px;min-height:110px;font-size:1.25rem;">🛡️ Admin</button>
       </div>
       <div id="join-room-view" style="display:none;text-align:center;background:#fff;border-radius:14px;padding:28px;max-width:520px;margin:24px auto;box-shadow:0 4px 12px rgba(0,0,0,.08);">
         <h2 style="color:#46178f;margin-bottom:14px;">Join a game</h2>
@@ -1569,6 +1570,7 @@
     const signedIn=document.getElementById("quiz-signed-in-as");
     if(signedIn)signedIn.textContent="Creator: "+profile.username+(currentUserIsAdmin?" · Admin":"");
     document.getElementById("creator-admin-panel").style.display=currentUserIsAdmin?"block":"none";
+    document.getElementById("creator-admin-shortcut").style.display=currentUserIsAdmin?"inline-block":"none";
     if(profile.is_banned)document.getElementById("builder-message").textContent="Your creator account is banned. You can no longer submit or edit quizzes."+(profile.banned_reason?" Reason: "+profile.banned_reason:"");
     if(currentUserIsAdmin)loadAdminPanel();
     loadMyQuizzes();loadCommunityQuizzes();
