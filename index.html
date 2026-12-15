@@ -1828,16 +1828,18 @@
   async function loadCommunityQuizzes() {
     const grid=document.getElementById("community-quiz-grid");
     if (!grid || !supabaseClient) return;
-    const result=await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,quiz_questions(position,topic,question,hint,options)").eq("status","published").eq("moderation_status","approved").order("published_at",{ascending:false});
+    const result=await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,owner_id,quiz_questions(position,topic,question,hint,options)").eq("status","published").eq("moderation_status","approved").order("published_at",{ascending:false});
     grid.innerHTML="";
     if (result.error) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>Community quizzes are temporarily unavailable.</p>"; return; }
     if (!result.data || !result.data.length) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>No community quizzes published yet. Be the first to create one!</p>"; return; }
+    const ownerProfiles=await supabaseClient.from("creator_profiles").select("user_id,username");
+    const creatorNames=new Map((ownerProfiles.data||[]).map(p=>[p.user_id,p.username]));
     result.data.forEach(row => {
       const questions=(row.quiz_questions || []).sort((a,b)=>a.position-b.position).map(q=>({topic:q.topic,question:q.question,hint:q.hint,options:q.options}));
       const quizData={title:row.title,description:row.description,difficulty:row.difficulty,timerSeconds:row.timer_seconds,questions:questions};
       const card=document.createElement("div"); card.className="quiz-card";
       const meta=document.createElement("div"); meta.className="quiz-meta";
-      const badge=document.createElement("span"); badge.className="diff-pill"; badge.textContent="Community";
+      const badge=document.createElement("span"); badge.className="diff-pill"; badge.textContent="By "+(creatorNames.get(row.owner_id)||"Community creator");
       const count=document.createElement("span"); count.className="q-count-pill"; count.textContent=questions.length+" Questions";
       meta.append(badge,count);
       const title=document.createElement("div"); title.className="quiz-card-title"; title.textContent=row.title;
