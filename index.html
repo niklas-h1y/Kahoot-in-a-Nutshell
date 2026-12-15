@@ -1764,7 +1764,7 @@
       const rows = questions.map(q => Object.assign({},q,{quiz_id:quizId}));
       const questionResult = await supabaseClient.from("quiz_questions").insert(rows);
       if (questionResult.error) throw questionResult.error;
-      message.textContent = status === "published" ? "🎉 Quiz published! It is now in the Community Quizzes library." : "Draft saved. You can publish it whenever you're ready.";
+      message.textContent = status === "published" ? "Quiz submitted for admin review. It will appear in Community Quizzes after approval." : "Draft saved. You can publish it whenever you are ready.";
       document.getElementById("quiz-editor-heading").textContent = title;
       await loadMyQuizzes();
       await loadCommunityQuizzes();
@@ -1777,7 +1777,7 @@
     if (!currentQuizUser || !supabaseClient) return;
     const list = document.getElementById("my-quizzes-list");
     if (!list) return;
-    const result = await supabaseClient.from("quizzes").select("id,title,status,updated_at").eq("owner_id",currentQuizUser.id).order("updated_at",{ascending:false});
+    const result = await supabaseClient.from("quizzes").select("id,title,status,moderation_status,updated_at").eq("owner_id",currentQuizUser.id).order("updated_at",{ascending:false});
     if (result.error) { list.textContent = "Could not load your quizzes: " + result.error.message; return; }
     list.innerHTML = "";
     if (!result.data || !result.data.length) { list.textContent = "You haven't created any quizzes yet."; return; }
@@ -1786,7 +1786,7 @@
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #eee;";
       const info = document.createElement("div");
       const title = document.createElement("strong"); title.textContent = quiz.title;
-      const status = document.createElement("span"); status.textContent = " · " + quiz.status; status.style.color = quiz.status==="published" ? "#26890c" : "#777";
+      const status = document.createElement("span"); status.textContent = " · " + (quiz.status==="draft" ? "Draft" : (quiz.moderation_status==="approved" ? "Approved" : (quiz.moderation_status==="rejected" ? "Rejected — edit and resubmit" : "Pending admin review"))); status.style.color = quiz.moderation_status==="approved" ? "#26890c" : "#777";
       info.append(title,status);
       const actions = document.createElement("div"); actions.style.cssText = "display:flex;gap:8px;";
       const edit = document.createElement("button"); edit.className="hint-btn"; edit.textContent="Edit"; edit.onclick=()=>editMyQuiz(quiz.id);
@@ -1824,7 +1824,7 @@
   async function loadCommunityQuizzes() {
     const grid=document.getElementById("community-quiz-grid");
     if (!grid || !supabaseClient) return;
-    const result=await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,quiz_questions(position,topic,question,hint,options)").eq("status","published").order("published_at",{ascending:false});
+    const result=await supabaseClient.from("quizzes").select("id,title,description,difficulty,timer_seconds,quiz_questions(position,topic,question,hint,options)").eq("status","published").eq("moderation_status","approved").order("published_at",{ascending:false});
     grid.innerHTML="";
     if (result.error) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>Community quizzes are temporarily unavailable.</p>"; return; }
     if (!result.data || !result.data.length) { grid.innerHTML="<p style='grid-column:1/-1;color:#777;'>No community quizzes published yet. Be the first to create one!</p>"; return; }
@@ -1847,6 +1847,8 @@
     });
   }
 
+  document.getElementById("creator-username-save").addEventListener("click",saveCreatorUsername);
+  document.getElementById("creator-username-input").addEventListener("keydown",e=>{if(e.key==="Enter")saveCreatorUsername();});
   document.getElementById("quiz-sign-in").addEventListener("click",()=>quizAuth("signin"));
   document.getElementById("quiz-sign-up").addEventListener("click",()=>quizAuth("signup"));
   document.getElementById("quiz-forgot-password").addEventListener("click",async()=>{
