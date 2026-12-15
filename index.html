@@ -1529,9 +1529,9 @@
     await refreshCreatorAccount();
     supabaseClient.auth.onAuthStateChange((event, session) => {
       currentQuizUser = session ? session.user : null;
-      currentCreatorProfile = null; currentUserIsAdmin = false;
+      if (event === "SIGNED_OUT") { currentCreatorProfile = null; currentUserIsAdmin = false; }
       updateQuizAccountUI();
-      if (currentQuizUser) refreshCreatorAccount();
+      if (currentQuizUser && event === "SIGNED_IN") setTimeout(() => refreshCreatorAccount(), 0);
       if (event === "PASSWORD_RECOVERY") {
         document.getElementById("password-recovery-panel").style.display = "block";
         document.getElementById("recovery-password-message").textContent = "Enter and confirm your new password.";
