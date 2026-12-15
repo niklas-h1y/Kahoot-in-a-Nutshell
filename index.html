@@ -1742,6 +1742,8 @@
     const message = document.getElementById("builder-message");
     message.textContent = "";
     if (!currentQuizUser) { message.textContent = "Sign in before saving a quiz."; return; }
+    if (!currentCreatorProfile) { message.textContent = "Choose your creator username before creating quizzes."; document.getElementById("creator-name-modal").style.display="flex"; return; }
+    if (currentCreatorProfile.is_banned) { message.textContent = "Your creator account is banned from submitting quizzes."; return; }
     try {
       const title = document.getElementById("builder-title").value.trim();
       if (title.length < 3) throw new Error("Give your quiz a title with at least 3 characters.");
