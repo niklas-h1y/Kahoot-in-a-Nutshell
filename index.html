@@ -1554,7 +1554,7 @@
     const signedIn = document.getElementById("quiz-signed-in-as");
     if (signedIn && currentQuizUser) signedIn.textContent = "Signed in";
     if (currentQuizUser && !document.querySelector(".editor-question")) resetQuizBuilder();
-    if (!currentQuizUser) { document.getElementById("creator-name-modal").style.display="none"; document.getElementById("creator-admin-panel").style.display="none"; }
+    if (!currentQuizUser) { document.getElementById("creator-name-modal").style.display="none"; document.getElementById("creator-admin-panel").style.display="none"; document.getElementById("creator-admin-shortcut").style.display="none"; }
   }
 
   async function refreshCreatorAccount() {
