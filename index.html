@@ -1201,7 +1201,7 @@
         if (!data || typeof data !== "object" || !Array.isArray(data.questions) || !data.questions.length) throw new Error("This file must contain a non-empty 'questions' array.");
         const importedQuestions = data.questions.map((q, index) => {
           const rawOptions = Array.isArray(q.options) ? q.options : (Array.isArray(q.answers) ? q.answers : []);
-          if (!rawOptions.length || rawOptions.length > 4) throw new Error("Question " + (index + 1) + " must have between 1 and 4 answer options.");
+          if (rawOptions.length < 2 || rawOptions.length > 4) throw new Error("Question " + (index + 1) + " must have between 2 and 4 answer options.");
           const correctIndex = Number.isInteger(q.correctIndex) ? q.correctIndex : Number.isInteger(q.correctAnswerIndex) ? q.correctAnswerIndex : -1;
           const options = rawOptions.map((option, optionIndex) => {
             const item = typeof option === "string" ? {text:option} : (option || {});
