@@ -625,6 +625,7 @@
           <h3 style="color:#46178f;margin:22px 0 10px;">Questions</h3>
           <div id="builder-questions"></div>
           <button class="hint-btn" id="builder-add-question" style="margin-top:12px;">＋ Add question</button>
+          <div style="background:#f7f3fc;border:1px dashed #bda8d5;border-radius:10px;padding:14px;margin-top:16px;"><strong style="color:#46178f;">📥 Import a quiz from JSON</strong><p style="color:#666;font-size:.92rem;margin:5px 0 10px;">Choose a .json quiz file to fill in the editor. You can review and edit it before saving.</p><input id="builder-import-json" type="file" accept=".json,application/json" style="max-width:100%;margin-bottom:8px;"><button class="hint-btn" id="builder-import-button" type="button">Import JSON</button></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin:20px 0;">
             <button class="hint-btn" id="builder-save-draft">Save draft</button>
             <button class="play-btn" id="builder-publish" style="width:auto;">Publish quiz</button>
@@ -651,6 +652,7 @@
       <input id="mp-name" type="hidden" value="Player"><div id="mp-room-view" style="display:none;text-align:center;background:#46178f;color:white;border-radius:16px;padding:28px 20px;max-width:700px;margin:24px auto;box-shadow:0 8px 24px rgba(0,0,0,.18);">
         <div style="font-size:.9rem;font-weight:800;opacity:.85;letter-spacing:2px;">GAME PIN</div>
         <div id="mp-room-code-display" style="font-size:clamp(2.8rem,10vw,4.5rem);font-weight:1000;letter-spacing:8px;margin:4px 0 12px;">------</div>
+        <div style="background:#fff;color:#333;border-radius:12px;padding:14px;display:inline-block;margin:4px auto 16px;"><div id="mp-join-qr" aria-label="QR code to join this game" style="width:180px;height:180px;margin:auto;"></div><strong style="display:block;color:#46178f;margin-top:8px;">Scan to join this game</strong><small style="color:#555;">Or enter the game PIN above</small></div>
         <h2 style="margin-bottom:8px;">You're in the lobby!</h2>
         <div id="mp-status" role="status" style="margin:8px 0 18px;color:#eee;">Waiting for players...</div>
         <div style="background:#fff;color:#333;border-radius:12px;padding:18px;text-align:left;">
@@ -725,6 +727,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
   // Auto-detect GitHub owner/repo from *.github.io URL, or fallback to your repo
   const GITHUB_OWNER = window.location.hostname.endsWith(".github.io")
@@ -997,6 +1000,16 @@
       }
     }
   }
+  function renderMultiplayerJoinQr() {
+    const qrBox = document.getElementById("mp-join-qr");
+    if (!qrBox) return;
+    qrBox.innerHTML = "";
+    if (!window.QRCode) { qrBox.textContent = "QR code unavailable"; return; }
+    const joinUrl = new URL(window.location.href);
+    joinUrl.searchParams.set("join", mpRoomCode);
+    new QRCode(qrBox, {text:joinUrl.toString(),width:180,height:180,colorDark:"#20113b",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  }
+
   async function createMultiplayerRoom() {
     if (!activeQuiz) return mpStatus("Select a quiz first using its Select for Room button.");
     if (!window.Peer) return mpStatus("PeerJS could not load. Check your connection and refresh.");
@@ -1010,6 +1023,7 @@
     mpPeer = new Peer("kn-" + mpRoomCode.toLowerCase());
     mpPeer.on("open", () => {
       document.getElementById("mp-code").value = mpRoomCode;
+      renderMultiplayerJoinQr();
       showHubTab("lobby");
       mpStatus("Quiz: " + (activeQuiz.title || "Selected quiz") + " — share the game PIN!");
       document.getElementById("mp-start").style.display = "block";
@@ -1173,6 +1187,50 @@
       grid.appendChild(card);
     });
     loadCommunityQuizzes();
+  }
+
+  function importQuizJsonFile() {
+    const input = document.getElementById("builder-import-json");
+    const file = input.files && input.files[0];
+    const message = document.getElementById("builder-message");
+    if (!file) { message.textContent = "Choose a JSON file first."; return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ""));
+        if (!data || typeof data !== "object" || !Array.isArray(data.questions) || !data.questions.length) throw new Error("This file must contain a non-empty 'questions' array.");
+        const importedQuestions = data.questions.map((q, index) => {
+          const rawOptions = Array.isArray(q.options) ? q.options : (Array.isArray(q.answers) ? q.answers : []);
+          if (!rawOptions.length || rawOptions.length > 4) throw new Error("Question " + (index + 1) + " must have between 1 and 4 answer options.");
+          const correctIndex = Number.isInteger(q.correctIndex) ? q.correctIndex : Number.isInteger(q.correctAnswerIndex) ? q.correctAnswerIndex : -1;
+          const options = rawOptions.map((option, optionIndex) => {
+            const item = typeof option === "string" ? {text:option} : (option || {});
+            const optionText = String(item.text ?? item.answer ?? "");
+            const isCorrect = item.correct === true || item.isCorrect === true || optionIndex === correctIndex || (typeof q.correctAnswer === "string" && optionText === q.correctAnswer);
+            return {text:optionText,correct:isCorrect,reason:String(item.reason ?? item.explanation ?? "")};
+          });
+          if (!options.some(option => option.correct)) throw new Error("Mark a correct answer for question " + (index + 1) + " in the JSON file.");
+          return {question:String(q.question ?? q.text ?? q.title ?? ""),topic:String(q.topic ?? "Random"),hint:String(q.hint ?? ""),options};
+        });
+        if (importedQuestions.some(q => !q.question.trim())) throw new Error("Every question needs question text.");
+        resetQuizBuilder();
+        document.getElementById("builder-title").value = String(data.title || data.name || file.name.replace(/\.json$/i,"")).slice(0,100);
+        document.getElementById("builder-description").value = String(data.description || "").slice(0,500);
+        document.getElementById("builder-difficulty").value = String(data.difficulty || "Custom").slice(0,40);
+        const timerValue = Number(data.timerSeconds ?? data.timer_seconds ?? data.timer ?? 20);
+        document.getElementById("builder-timer").value = Number.isInteger(timerValue) && timerValue >= 5 && timerValue <= 120 ? timerValue : 20;
+        const container = document.getElementById("builder-questions");
+        container.innerHTML = "";
+        questionEditorCounter = 0;
+        importedQuestions.forEach(question => addQuestionEditor(question));
+        editingQuizId = null;
+        document.getElementById("quiz-editor-heading").textContent = "Imported quiz";
+        message.textContent = "Imported " + importedQuestions.length + " question(s). Review them, then save as a draft or publish.";
+        input.value = "";
+      } catch (error) { message.textContent = "Could not import JSON: " + error.message; }
+    };
+    reader.onerror = () => { message.textContent = "Could not read that file."; };
+    reader.readAsText(file);
   }
 
   function loadLocalFile(event) {
@@ -1997,10 +2055,16 @@
   });
   document.getElementById("quiz-sign-out").addEventListener("click",async()=>{await supabaseClient.auth.signOut();currentQuizUser=null;updateQuizAccountUI();});
   document.getElementById("builder-add-question").addEventListener("click",()=>addQuestionEditor());
+  document.getElementById("builder-import-button").addEventListener("click",importQuizJsonFile);
   document.getElementById("builder-save-draft").addEventListener("click",()=>saveBuilderQuiz("draft"));
   document.getElementById("builder-publish").addEventListener("click",()=>saveBuilderQuiz("published"));
   document.getElementById("builder-new").addEventListener("click",resetQuizBuilder);
 
+  const requestedRoom = new URLSearchParams(window.location.search).get("join");
+  if (requestedRoom && /^[A-Z0-9]{6}$/i.test(requestedRoom)) {
+    document.getElementById("mp-code").value = requestedRoom.toUpperCase();
+    showHubTab("join");
+  }
   initQuizBackend();
   initHub();
 </script>
